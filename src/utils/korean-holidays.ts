@@ -89,10 +89,12 @@ export const KOREAN_HOLIDAYS: Record<string, KoreanHoliday> = {
   "2027-02-09": N.substitute,
   "2027-03-01": N.samil,
   "2027-05-01": N.labor,
+  "2027-05-03": N.substitute, // 근로자의 날(토) 다음 월요일, 회사 휴일 목록 (2026-12-04)
   "2027-05-05": N.children,
   "2027-05-13": N.buddha,
   "2027-06-06": N.memorial,
   "2027-07-17": N.constitution,
+  "2027-07-19": N.substitute, // 제헌절(토) 다음 월요일, 회사 휴일 목록 (2026-12-04)
   "2027-08-15": N.liberation,
   "2027-08-16": N.substitute,
   "2027-09-01": N.founding,
