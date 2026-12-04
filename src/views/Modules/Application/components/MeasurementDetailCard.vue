@@ -583,6 +583,42 @@
                 </el-radio-group>
               </el-form-item>
 
+              <el-form-item label="보상 방법">
+                <el-radio-group v-model="measurementForms.tcf.compensation">
+                  <el-radio label="DEEM_EXT_DELTA">De-em + Ext Delta</el-radio>
+                  <el-radio label="ONLY_EXT">Only Ext</el-radio>
+                  <el-radio label="TRL_EXT_DELTA">TRL + Ext Delta</el-radio>
+                </el-radio-group>
+              </el-form-item>
+
+              <el-form-item label="측정 채널">
+                <div class="tcf-channel">
+                  <el-radio-group
+                    v-model="measurementForms.tcf.channelMode"
+                    @change="onTcfChannelModeChange"
+                  >
+                    <el-radio label="ALL">ALL</el-radio>
+                    <el-radio label="SINGLE">SINGLE</el-radio>
+                  </el-radio-group>
+                  <!-- SINGLE일 때만 채널을 고를 수 있음 (복수 선택) -->
+                  <el-checkbox-group
+                    v-model="measurementForms.tcf.channels"
+                    :disabled="measurementForms.tcf.channelMode !== 'SINGLE'"
+                  >
+                    <el-checkbox label="CA">CA</el-checkbox>
+                    <el-checkbox label="TRX">TRx</el-checkbox>
+                    <el-checkbox label="AUX">AUX</el-checkbox>
+                  </el-checkbox-group>
+                </div>
+              </el-form-item>
+
+              <el-form-item label="기존 Data 비교 유무">
+                <el-radio-group v-model="measurementForms.tcf.compareExisting">
+                  <el-radio label="O">O</el-radio>
+                  <el-radio label="X">X</el-radio>
+                </el-radio-group>
+              </el-form-item>
+
               <el-form-item label="특이사항(SPL)">
                 <el-input
                   v-model="measurementForms.tcf.noteSpl"
@@ -1296,7 +1332,7 @@ function calcStep(
   return Number.isFinite(step) ? String(Math.round(step * 1000) / 1000) : "";
 }
 
-defineProps<{
+const props = defineProps<{
   slot: MeasurementOption;
   index: number;
   measurementForms: any;
@@ -1311,9 +1347,22 @@ defineEmits<{
   (e: "drop", index: number): void;
   (e: "drag-end"): void;
 }>();
+
+// TCF 측정 채널: ALL이면 CA/TRx/AUX 선택을 비운다 (SINGLE일 때만 고를 수 있음)
+function onTcfChannelModeChange(mode: string) {
+  if (mode !== "SINGLE") {
+    props.measurementForms.tcf.channels = [];
+  }
+}
 </script>
 
 <style scoped>
+.tcf-channel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .grid-card {
   border-radius: 12px;
   overflow: hidden;

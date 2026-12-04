@@ -143,12 +143,21 @@ interface CaForm extends CommonMeasurementFields {
   vioVoltage: VoltageType;
 }
 
+type TcfCompensationType = "" | "DEEM_EXT_DELTA" | "ONLY_EXT" | "TRL_EXT_DELTA";
+type TcfChannelModeType = "" | "ALL" | "SINGLE";
+type TcfChannelType = "CA" | "TRX" | "AUX";
+
 interface TcfForm extends CommonMeasurementFields {
   temperatureSequence: string;
   matching: OnOffType;
   jigSoldering: JigSolderingType;
   vddVoltage: VoltageType;
   vioVoltage: VoltageType;
+  // 26.10.24 도하은 프로 요청
+  compensation: TcfCompensationType;
+  channelMode: TcfChannelModeType;
+  channels: TcfChannelType[]; // SINGLE일 때만 사용 (복수 선택)
+  compareExisting: "" | "O" | "X";
 }
 
 type NonlinearSubType = "imd" | "p1db" | "iip3" | "rse" | "harmonic";
@@ -334,6 +343,10 @@ function createEmptyMeasurementForms() {
       jigSoldering: "",
       vddVoltage: "",
       vioVoltage: "",
+      compensation: "",
+      channelMode: "",
+      channels: [],
+      compareExisting: "",
       noteSpl: "",
       noteMeasurement: "",
       fileLink: "",
@@ -828,6 +841,10 @@ function applyDetail(detail: ModuleApplicationDetail) {
       measurementForms.tcf.jigSoldering = item.data?.jigSoldering ?? "";
       measurementForms.tcf.vddVoltage = item.data?.vddVoltage ?? "";
       measurementForms.tcf.vioVoltage = item.data?.vioVoltage ?? "";
+      measurementForms.tcf.compensation = item.data?.compensation ?? "";
+      measurementForms.tcf.channelMode = item.data?.channelMode ?? "";
+      measurementForms.tcf.channels = Array.isArray(item.data?.channels) ? item.data.channels : [];
+      measurementForms.tcf.compareExisting = item.data?.compareExisting ?? "";
       measurementForms.tcf.noteSpl = item.data?.noteSpl ?? "";
       measurementForms.tcf.noteMeasurement = item.data?.noteMeasurement ?? "";
       measurementForms.tcf.fileLink = item.data?.fileLink ?? "";

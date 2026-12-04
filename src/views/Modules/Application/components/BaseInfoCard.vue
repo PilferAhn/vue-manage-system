@@ -110,9 +110,31 @@ defineEmits<{
 
 .base-card :deep(.el-card__body) {
   flex: 1;
+  min-height: 0;
   overflow: hidden;
   box-sizing: border-box;
+  padding-top: 14px;
   padding-bottom: 18px;
+  /* 입력 칸은 위에서부터, 버튼 줄은 카드 바닥에서 18px 띄워 고정 */
+  display: flex;
+  flex-direction: column;
+}
+
+.base-card :deep(.el-form) {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* 버튼 줄 여백만큼 입력 칸 사이 간격을 줄여 '구분'까지 스크롤 없이 보이게 */
+.base-card :deep(.el-form-item) {
+  margin-bottom: 12px;
+}
+
+.base-card :deep(.el-form-item__label) {
+  margin-bottom: 4px;
+  line-height: 20px;
 }
 
 .card-header {
@@ -143,8 +165,9 @@ defineEmits<{
   display: flex;
   justify-content: flex-end;
   gap: 6px;
-  margin-top: 20px;
-  padding: 0 4px 10px 0;
+  flex-shrink: 0;
+  margin-top: 8px;
+  padding: 0 4px 0 0;
   flex-wrap: wrap;
 }
 
@@ -154,7 +177,7 @@ defineEmits<{
 }
 
 .inline-site-type-item {
-  margin-bottom: 18px;
+  margin-bottom: 0 !important;
 }
 
 .inline-site-type-row {

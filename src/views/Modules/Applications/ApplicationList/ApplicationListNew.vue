@@ -37,6 +37,12 @@
             />
 
             <el-button type="primary" @click="fetchList">검색</el-button>
+
+            <el-switch
+              v-model="showPurpose"
+              active-text="측정 목적"
+              class="purpose-switch"
+            />
           </div>
 
           <el-table :data="pagedList" border>
@@ -82,6 +88,14 @@
               width="120"
               align="center"
               fixed="left"
+            />
+
+            <el-table-column
+              v-if="showPurpose"
+              label="측정 목적"
+              prop="purpose"
+              min-width="220"
+              show-overflow-tooltip
             />
 
             <el-table-column
@@ -143,11 +157,13 @@
           <div class="pagination-box">
             <el-pagination
               background
-              layout="prev, pager, next, total"
+              layout="sizes, prev, pager, next, total"
+              :page-sizes="[10, 20, 50, 100]"
               :page-size="pageSize"
               :current-page="currentPage"
               :total="filteredList.length"
               @current-change="handlePageChange"
+              @size-change="handleSizeChange"
             />
           </div>
         </div>
@@ -160,6 +176,7 @@
 import { useRouter } from "vue-router";
 import { onMounted, reactive, ref, computed, watch } from "vue";
 import { formatDate } from "../../../../utils/date-utils";
+import { loadSession, saveSession, useSessionRef } from "../../../../utils/session-state";
 import { getModuleApplicationNewList,
   type ModuleApplicationListRow,
   type ModuleApplicationStatus,
@@ -190,16 +207,29 @@ const measurementHeaders = [
   { key: "measurement10", label: "10. EVB 조립" },
 ];
 
-const pageSize = ref(10);
-const currentPage = ref(1);
 
-const query = reactive({
-  pn: "",
-  requester: "",
-  siteType: "" as SiteType | "",
-});
+// 보던 탭·검색 조건·페이지·측정 목적 표시는 sessionStorage 에 기억한다.
+// '자세히'로 의뢰서를 보고 닫아 목록이 다시 만들어져도 그대로 돌아오게 하기 위함
+// (F5 에도 유지, 브라우저 탭을 닫으면 초기화).
+const SESSION_KEY = "module_application_list";
+const currentPage = useSessionRef<number>(`${SESSION_KEY}:page`, 1);
+// 한 페이지 건수: 아래 페이지 표시줄에서 10/20/50/100 중 고름, 기본 20
+// (26.11.12 C,S Part 회의 요청: 10건 고정 → 더 많이 볼 수 있게)
+const pageSize = useSessionRef<number>(`${SESSION_KEY}:pageSize`, 20);
 
-const activeTabName = ref<ModuleApplicationStatus>("waiting");
+const query = reactive(
+  loadSession(`${SESSION_KEY}:query`, {
+    pn: "",
+    requester: "",
+    siteType: "" as SiteType | "",
+  })
+);
+watch(query, (v) => saveSession(`${SESSION_KEY}:query`, v), { deep: true });
+
+const activeTabName = useSessionRef<ModuleApplicationStatus>(`${SESSION_KEY}:tab`, "waiting");
+
+// 측정 목적 칸: 목록 공간을 아끼려고 기본은 숨기고, 토글로 켤 수 있게 함
+const showPurpose = useSessionRef<boolean>(`${SESSION_KEY}:showPurpose`, false);
 
 watch(
   () => [activeTabName.value, query.pn, query.requester, query.siteType],
@@ -263,6 +293,11 @@ const handlePageChange = (page: number) => {
   currentPage.value = page;
 };
 
+const handleSizeChange = (size: number) => {
+  pageSize.value = size;
+  currentPage.value = 1;
+};
+
 async function fetchList() {
   try {
     const result = await getModuleApplicationNewList({
@@ -274,6 +309,9 @@ async function fetchList() {
     });
 
     appList.value = result || [];
+    // 기억해 둔 페이지가 지금 목록보다 뒤면 마지막 페이지로
+    const lastPage = Math.max(1, Math.ceil(filteredList.value.length / pageSize.value));
+    if (currentPage.value > lastPage) currentPage.value = lastPage;
   } catch (error) {
     console.error(error);
   }
@@ -312,6 +350,11 @@ onMounted(async () => {
 
 .mr10 {
   margin-right: 10px;
+}
+
+.purpose-switch {
+  margin-left: 16px;
+  white-space: nowrap;
 }
 
 .action-buttons {
