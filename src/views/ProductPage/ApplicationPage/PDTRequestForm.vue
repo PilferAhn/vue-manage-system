@@ -142,6 +142,7 @@
         ></inputText>
         <inputText
           v-model="applicationForm.condition"
+          :maxlength="60"
           label=""
           prop="condition"
           placeholder="설계 차수"

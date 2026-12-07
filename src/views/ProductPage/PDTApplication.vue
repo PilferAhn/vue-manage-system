@@ -178,6 +178,7 @@
                 <el-input
                   placeholder="설계 차수"
                   v-model="form.condition"
+                  maxlength="60"
                   style="width: 100%"
                 ></el-input>
               </el-form-item>
