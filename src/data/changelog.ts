@@ -18,6 +18,8 @@ export const CHANGELOG: ChangeLogEntry[] = [
       { area: "CSP 조립의뢰서", text: "SiN Open Size(개구부) 필수: 비어 있으면 빨간색으로 표시하고 임시저장·작성완료 불가 (사용자 요청)" },
       { area: "FAB Probe", text: "Complete 처리 시 개발자에게 측정 완료 메일 자동 발송 (참조: 김수정, hkoh) (사용자 요청)" },
       { area: "FAB Probe", text: "(12/10) IDT프로브 완료 메일의 제목·본문에 Note 내용 표시: 'IDT프로브(Note)' (사용자 요청)" },
+      { area: "투입계획서", text: "(12/10) 전차수 비교: My Form List·작성 화면의 [전차수 비교] 버튼으로 Wafer(HS 포함)/PST/메탈(IDT·SiO2·Seed)/Passivation 동일 여부를 그림으로 표시, 이미지로 저장. 작성 시 불러온 원본 P/N 을 저장해 비교 기본 대상으로 사용 (사용자 요청)" },
+      { area: "투입계획서", text: "(12/10) 전차수 비교: [복사하기] 버튼(메일·엑셀 등에 붙여넣기), 동일하지 않은 항목을 맨 위에 표시, WJC 일본어 (사용자 요청)" },
       { area: "메일", text: "TEG 완료 메일, FAB Probe 완료 메일의 글씨를 크고 보기 좋게 변경 (사용자 요청)" },
       { area: "일본어(WJC)", text: "CSP 조립의뢰서의 필수 항목 경고, Product Size 추정 팝업, 불러오기 창을 WJC 소속 사용자에게 일본어로 표시 (원어민 검수 전)" },
       { area: "CSP 조립의뢰서", text: "의뢰날짜: 열 때마다 오늘로 바뀌던 것을 처음 의뢰한 날짜가 유지되도록 변경 (새 의뢰서만 오늘 날짜) (사용자 요청)" },

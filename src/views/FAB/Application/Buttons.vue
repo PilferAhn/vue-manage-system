@@ -60,7 +60,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { getCurrentWeekNumber } from "../../../utils/date-utils";
 import { sendPostRequest } from "../../../utils/httpProtocol";
 import { uploadPackageEvidence } from "../../../utils/Fab/fab-application-utils";
-import { confirmRevisionChanges } from "../../../utils/Fab/fab-revision-utils";
+import { confirmRevisionChanges, revisionGuard } from "../../../utils/Fab/fab-revision-utils";
 
 const props = defineProps<{
   fabApplication: FabRequestForm;
@@ -91,6 +91,11 @@ const submitForm = async (type: string) => {
 
     const resultApplication = await ValChkBeforeSending(props.fabApplication, type)
     if (!resultApplication) return;
+
+    // 새 의뢰서: 공정 조건을 불러온 원본 P/N 을 함께 저장 (전 차수 비교의 기본 대상, 2026-12-10)
+    if (type === "submit") {
+      (resultApplication as any).loadedFrom = revisionGuard.loadedFrom || null;
+    }
 
     //1) 의뢰서 생성/업데이트
     const savedApp = await sendingForm(resultApplication, type);

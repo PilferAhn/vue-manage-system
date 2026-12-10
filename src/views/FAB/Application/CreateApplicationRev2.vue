@@ -11,7 +11,22 @@
           @keyup.enter="checkNow"
         />
         <span class="pn-gate__status">{{ gateMessage }}</span>
+        <!-- 전 차수 비교 (2026-12-10): 전 차수 기록이 있을 때만. 제출 전 지금 입력한 내용으로 비교 -->
+        <el-button
+          v-if="isFormUnlocked && revisionGuard.candidates.length > 0"
+          class="pn-gate__compare"
+          type="success"
+          @click="compareVisible = true"
+        >
+          {{ isJa ? "前回比較" : "전차수 비교" }}
+        </el-button>
       </div>
+      <RevisionCompareDialog
+        v-model:visible="compareVisible"
+        :product-name="fabApplication.productName"
+        :current-form="fabApplication"
+        :source-product-name="revisionGuard.loadedFrom"
+      />
 
       <div class="form-gate" :class="{ 'form-gate--locked': !isFormUnlocked }" :inert="isFormUnlocked ? undefined : true">
         <ApplicationTemplate v-if="showForm"
@@ -38,6 +53,7 @@
   import { convertPep8ToCamelCase2 } from "../../../utils/key-converter";
   import ApplicationTemplate from "./ApplicationTemplate.vue";
   import PreviousRevisionDialog from "./PreviousRevisionDialog.vue";
+  import RevisionCompareDialog from "./RevisionCompareDialog.vue";
   import { initBom } from "../../../utils/Fab/bom-utils";
   import {
     SawType,
@@ -93,6 +109,7 @@ import { sendGetRequest, sendPostRequest } from "../../../utils/httpProtocol";
   const showForm = ref(true);              // 폼을 다시 그리기 위해 잠시 내렸다 올림
   const revisionDialogVisible = ref(false);
   const isLoadingRevision = ref(false);
+  const compareVisible = ref(false); // 전 차수 비교 창
 
   // P/N 우선 입력: 이전 차수 확인(없음 / 불러오기 / 불러오지 않음)이 끝나면 나머지 폼을 연다.
   // 한 번 열리면 다시 잠그지 않는다 (폼 안의 P/N 칸을 고치는 중에 잠기는 것을 방지).
@@ -325,6 +342,9 @@ import { sendGetRequest, sendPostRequest } from "../../../utils/httpProtocol";
   .pn-gate__status {
     color: #606266;
     font-size: 14px;
+  }
+  .pn-gate__compare {
+    margin-left: auto;
   }
   .form-gate--locked {
     opacity: 0.45;

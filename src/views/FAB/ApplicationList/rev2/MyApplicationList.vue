@@ -105,13 +105,25 @@
       <el-table-column
         label="Action"
         :align="'center'"
-        width="280"
+        width="380"
         fixed="right"
       >
         <template #default="scope">
           <el-button @click="handleButton('view', scope.row)" size="small"
             >View Detail</el-button
           >
+          <!-- 전 차수 비교 (2026-12-10): 전 차수 의뢰서가 있는 것만 표시 (1차수는 없음).
+               없는 줄도 자리는 남겨 두어 모든 줄의 버튼 위치를 맞춘다 -->
+          <el-button
+            :style="comparable.has((scope.row.productName ?? '').trim().toUpperCase()) ? '' : 'visibility: hidden'"
+            :tabindex="comparable.has((scope.row.productName ?? '').trim().toUpperCase()) ? 0 : -1"
+            type="success"
+            plain
+            size="small"
+            @click="openCompare(scope.row)"
+          >
+            {{ L("전차수 비교", "前回比較") }}
+          </el-button>
           <el-button plain @click="handleVisible(true, scope.row)" size="small">
             의뢰서
           </el-button>
@@ -130,6 +142,10 @@
       v-model:visible="dialogTableVisible"
       :fabApplication="selectApplication"
     ></DialogTemplate>
+    <RevisionCompareDialog
+      v-model:visible="compareVisible"
+      :product-name="compareProductName"
+    />
   </div>
 </template>
 
@@ -153,9 +169,27 @@ import { getUserId } from "../../../../utils/account-utils";
 import { usePermissStore } from "../../../../store/permiss";
 import { adjustDate, getTodayDate } from "../../../../utils/date-utils";
 import { formatDate } from "../../Common/Application";
+import RevisionCompareDialog from "../../Application/RevisionCompareDialog.vue";
+import { findComparable, L } from "../../../../utils/Fab/fab-revision-compare";
 
 const applications = reactive<FabRequestForm[]>([]);
 const isLoad = ref<boolean>(false);
+
+// 전 차수 비교 (2026-12-10 사용자 요청)
+const comparable = ref<Set<string>>(new Set());
+const compareVisible = ref(false);
+const compareProductName = ref("");
+function openCompare(row: FabRequestForm) {
+  compareProductName.value = (row.productName ?? "").trim();
+  compareVisible.value = true;
+}
+async function refreshComparable() {
+  try {
+    comparable.value = await findComparable(applications as any[]);
+  } catch (e) {
+    console.error("전 차수 확인 실패:", e);
+  }
+}
 
 const dialogTableVisible = ref(false);
 const selectApplication = ref<FabRequestForm>({});
@@ -208,6 +242,7 @@ async function loadApplications() {
 
   applications.length = 0;
   applications.push(...data);
+  refreshComparable(); // 표는 먼저 보여주고, 버튼은 확인되는 대로 나타남
 }
 
 onMounted(async () => {
