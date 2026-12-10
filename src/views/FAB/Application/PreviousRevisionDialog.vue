@@ -12,6 +12,12 @@
       選択した依頼書の <strong>Package, Designer, Band, Filter Type, Freq Range, Wafer, HS Wafer Structure, IDT, Piston, Passivation, SiO2, Photo</strong>
       条件を読み込みます。読み込んだ後に値を変更すると、提出時に警告が表示されます。
     </p>
+    <p v-else-if="isDv" style="margin: 0 0 12px; line-height: 1.6">
+      <strong>{{ props.productName }}</strong> 은(는) DV 입니다. 개발 기종(T)과 이전 DV(D / M)로 작성된 의뢰서가 있습니다.<br />
+      선택한 의뢰서의 <strong>모든 항목</strong>을 불러옵니다. 단,
+      <strong>FAB Est Start, FAB Est Out, MASK 입고일 IDT, MASK 입고일 PST, Quantity (Wafer)</strong> 는 비워 두므로 직접 입력하세요.
+      불러온 뒤 공정 조건을 바꾸면 제출 시 경고가 표시됩니다.
+    </p>
     <p v-else style="margin: 0 0 12px; line-height: 1.6">
       <strong>{{ props.productName }}</strong> 이전 차수의 의뢰서가 있습니다.<br />
       선택한 의뢰서의 <strong>Package, Designer, Band, Filter Type, Freq Range, Wafer, HS Wafer Structure, IDT, Piston, Passivation, SiO2, Photo</strong>
@@ -56,8 +62,11 @@ import { ref, watch } from "vue";
 import type { PreviousRevision } from "../../../utils/Fab/fab-revision-utils";
 import { formatDate } from "../../../utils/date-utils";
 import { isJapaneseUser } from "../../../utils/i18n";
+import { isDvProductName } from "../../../utils/Fab/fab-revision-utils";
+import { computed } from "vue";
 
 const isJa = isJapaneseUser();
+const isDv = computed(() => isDvProductName(props.productName));
 
 const props = defineProps<{
   visible: boolean;

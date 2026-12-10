@@ -41,7 +41,12 @@
   </div>
   <div v-else>
     <el-form-item label="">
-      <el-table :data="props.tegTypes" style="width: 100%" :border="true">
+      <el-table
+        :data="props.tegTypes"
+        style="width: 100%"
+        :border="true"
+        :row-class-name="tegRowClassName"
+      >
         <!-- Index Column -->
         <!-- <el-table-column prop="index" label="Index" width="100">
                 <template #default="scope">
@@ -62,7 +67,7 @@
             <!-- Meas Button -->
             <el-button
               :type="scope.row.options.needMeas ? 'primary' : 'default'"
-              @click="toggleOption(scope.row, 'needMeas')"
+              @click="onMeasClick(scope.row)"
               size="small"
             >
               측정
@@ -108,7 +113,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
+import { ref, computed, watch, onBeforeUnmount } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
 import { MeasInfo } from "../../../utils/waferApplicationHelper";
 // import { tegTypes } from "../Common/utility";
 import type {
@@ -130,6 +136,59 @@ const toggleOption = (
   option: keyof TestTypeOptionsInterface
 ) => {
   row.options[option] = !row.options[option]; // 옵션 값을 반전시킴 (true <-> false)
+};
+
+// 재측정(TEG-2-RE) 행: 측정 버튼을 누르면 회차를 묻고, 이름을 TEG-2-RE{회차} 로 바꾼다. (2026-12-04)
+// - 1회차도 TEG-2-RE1
+// - 팝업은 취소할 수 없다. 닫으려고 하면 경고를 띄우고 다시 묻는다.
+// - 이미 선택된 상태에서 다시 누르면 해제되고 이름이 TEG-2-RE 로 돌아간다.
+// 행 정의(baseName, askRound)는 Common/utility.ts 의 tegTypes 참고
+let isAlive = true;
+onBeforeUnmount(() => {
+  isAlive = false; // 화면을 떠난 뒤에는 팝업을 다시 띄우지 않는다
+});
+
+const askRound = async (baseName: string): Promise<string | null> => {
+  while (isAlive) {
+    try {
+      const { value } = await ElMessageBox.prompt("몇 회차 이신가요?", baseName, {
+        confirmButtonText: "확인",
+        showCancelButton: false,
+        closeOnClickModal: false,
+        inputPattern: /^[1-9]\d?$/,
+        inputErrorMessage: "회차를 1 ~ 99 사이의 숫자로 입력해 주세요",
+        inputPlaceholder: "예: 2",
+      });
+      return String(parseInt(value, 10));
+    } catch {
+      // X 버튼 / ESC 로 닫은 경우
+      if (!isAlive) return null;
+      ElMessage.warning("회차를 선택해야 합니다. 다시 선택해 주세요.");
+    }
+  }
+  return null;
+};
+
+// 재측정 행은 다른 항목과 구분되는 별도 표기라는 뜻으로 굵은 테두리를 두른다 (아래 .teg-re-row 스타일)
+const tegRowClassName = ({ row }: { row: any }) =>
+  row.askRound ? "teg-re-row" : "";
+
+const onMeasClick = async (row: any) => {
+  if (!row.askRound) {
+    toggleOption(row, "needMeas");
+    return;
+  }
+
+  if (row.options.needMeas) {
+    row.options.needMeas = false;
+    row.name = row.baseName;
+    return;
+  }
+
+  const round = await askRound(row.baseName);
+  if (round === null) return;
+  row.name = row.baseName + round;
+  row.options.needMeas = true;
 };
 
 const selectedCount = ref(1);
@@ -184,6 +243,18 @@ const calculateSpan = (length) => {
   color: red; /* 에러 메시지 색상 */
   font-size: 0.85em; /* 에러 메시지 폰트 크기 */
   margin-top: 2px; /* 에러 메시지와 입력 필드 간의 간격 */
+}
+
+/* 재측정(TEG-2-RE) 행: 행 전체를 굵은 테두리로 감싼다 */
+:deep(.el-table .teg-re-row > td.el-table__cell) {
+  border-top: 2px solid #303133 !important;
+  border-bottom: 2px solid #303133 !important;
+}
+:deep(.el-table .teg-re-row > td.el-table__cell:first-child) {
+  border-left: 2px solid #303133 !important;
+}
+:deep(.el-table .teg-re-row > td.el-table__cell:last-child) {
+  border-right: 2px solid #303133 !important;
 }
 </style>
 

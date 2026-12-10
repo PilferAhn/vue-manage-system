@@ -247,6 +247,12 @@ const handleDetail = (row: ApplicationItem) => {
 </script>
 
 <style scoped>
+.container {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .search-box {
   margin-bottom: 20px;
 }

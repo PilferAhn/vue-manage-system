@@ -12,7 +12,7 @@
   </template>
 
 <script setup lang="ts">
-import imgUrl from "./../../assets/img/CSP_Ass'y_Design_Rule_Rev.11_R2.pdf"
+import imgUrl from "./../../assets/img/CSP_Assy_Design_Rule_Rev.11_R2.pdf"
 
 </script>
 

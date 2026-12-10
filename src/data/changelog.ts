@@ -6,6 +6,49 @@ export type ChangeLogEntry = { date: string; author: string; items: ChangeLogIte
 
 export const CHANGELOG: ChangeLogEntry[] = [
   {
+    date: "2026-12-09",
+    author: "오해관",
+    items: [
+      { area: "CSP 리스트", text: "목록을 최신순으로 표시: 요구일(마지막 저장일)이 늦은 의뢰서가 위, 같은 날이면 나중에 등록한 의뢰서가 위 (사용자 요청)" },
+      { area: "CSP 리스트", text: "WebView 화면을 작성 화면과 같은 항목으로 맞춤: Wafer Angle·SiN·AU WIRE·DMC·재질·Bump Map·E/L 항목(IR/JIG/S-para/EVB/수량/Carrier Tape/포장 방향)·LCR·Marking VC·상태 표시 추가, JIG 연결방식 그림 표시, DataSheet 내려받기 (사용자 요청)" },
+      { area: "CSP 리스트", text: "엑셀 수정: 포장 방향 칸에 '표준 방향/QPX 방향' 표시(예전엔 빈칸), Bump Map 'Bump Map File' 로 표시, JIG 연결방식 칸에서 업로드 안내문 제거, 'AU GOLD' → 'AU WIRE', 첨부파일(DataSheet·PKG 행×열) 이름 추가 (사용자 요청)" },
+      { area: "CSP 조립의뢰서", text: "작성 화면 수정: EVB Setup Port 에 쓴 글이 M/K 마킹 칸에 저장되던 문제, 저장한 DataSheet·PKG 파일·JIG 그림이 다시 열면 안 보이던 문제, 신뢰성을 모두 풀면 이전 값이 남고 Wafer 마킹이 지워지던 문제 수정" },
+      { area: "CSP 조립의뢰서", text: "[불러오기] 버튼 추가(임시저장 옆): 이전 차수(같은 차수의 다른 변형 포함) 의뢰서를 골라 내용을 미리 보고 불러옴. 그림·첨부파일도 불러옴. 보라색(SAP·MES) 항목, Product Size, B/G Thickness, 신뢰성, CER 0-2 확인은 불러오지 않음 (사용자 요청)" },
+      { area: "CSP 조립의뢰서", text: "Product Size 를 SAP·MES 에서 못 가져오면 시트당 수량(pcs/Sheet)으로 추정해 팝업으로 확인 후 채움. 추정 크기가 Chip size 보다 클 때만 (사용자 요청)" },
+      { area: "CSP 조립의뢰서", text: "SiN Open Size(개구부) 필수: 비어 있으면 빨간색으로 표시하고 임시저장·작성완료 불가 (사용자 요청)" },
+      { area: "FAB Probe", text: "Complete 처리 시 개발자에게 측정 완료 메일 자동 발송 (참조: 김수정, hkoh) (사용자 요청)" },
+      { area: "메일", text: "TEG 완료 메일, FAB Probe 완료 메일의 글씨를 크고 보기 좋게 변경 (사용자 요청)" },
+      { area: "일본어(WJC)", text: "CSP 조립의뢰서의 필수 항목 경고, Product Size 추정 팝업, 불러오기 창을 WJC 소속 사용자에게 일본어로 표시 (원어민 검수 전)" },
+      { area: "CSP 조립의뢰서", text: "의뢰날짜: 열 때마다 오늘로 바뀌던 것을 처음 의뢰한 날짜가 유지되도록 변경 (새 의뢰서만 오늘 날짜) (사용자 요청)" },
+    ],
+  },
+  {
+    date: "2026-12-06",
+    author: "오해관",
+    items: [
+      { area: "Fab Card", text: "작성 요청 메일 발송 기준 변경: 주말·휴일 상관없이 Fab Card 전달일 전날 16:00 까지 MES 기준 미작성이면 발송 (매일 16:00 확인)" },
+      { area: "Fab Card", text: "작성 요청 메일 본문을 굵은 글씨로 강조 (핵심 문장 빨간 큰 글씨, 전달일·투입예정일 강조 상자)" },
+    ],
+  },
+  {
+    date: "2026-12-05",
+    author: "오해관",
+    items: [
+      { area: "Tools", text: "Tools > DRC(개발중) 추가 (WDRC v2.16 웹 버전, 개발 중): DXF 도면을 올려 설계 규칙 검사, 결과표·도면 보기·결과 DXF 내려받기. 올린 도면과 결과는 7일 보관" },
+      { area: "Sample Monitor", text: "Wafer LOT ID 열을 항상 표시, [LOT ID 보기] 버튼 제거 (사용자 요청)" },
+      { area: "Sample Monitor", text: "[DV only], [출하완료 보기] 버튼 제거 (사용하지 않는 기능)" },
+      { area: "메일", text: "WHC 측정 메일(Feedback 요청/측정 완료/재측정 요청)을 사용자 정보에 등록된 메일 주소로 발송 (사번과 메일이 다른 사용자에게 반송되던 문제 수정)" },
+    ],
+  },
+  {
+    date: "2026-12-04",
+    author: "오해관",
+    items: [
+      { area: "메인 화면", text: "개발자용 메인 화면에 To do 추가: 내가 담당/의뢰한 건 중 MES 기준 Fab Card 미작성 건을 전달일 순으로 표시 (전달일 임박 시 빨간 글씨)" },
+      { area: "Fab Card", text: "Fab Card 전달일 전 근무일 15:00 에 MES 기준 미작성 건의 담당자/의뢰자에게 작성 요청 메일 발송 (MES 에 없는 건은 제외, 같은 날 같은 P/N 은 1회). '이미 입력하셨으면 무시하셔도 됩니다' 문구 포함" },
+    ],
+  },
+  {
     date: "2026-11-23",
     author: "오해관",
     items: [
@@ -17,6 +60,8 @@ export const CHANGELOG: ChangeLogEntry[] = [
       { area: "공통", text: "메뉴 이름 짧게: Power Durability Test → PDT, Teg Measurement → TEG, WHC Measurement → WHC, Statistics → 통계, Create Request Form → 의뢰서, Development SAMPLE → 개발 샘플, CSP Req Form List → CSP 리스트, Measurement monitor → 측정 현황" },
       { area: "공통", text: "메뉴 폭 250 → 190px: 긴 메뉴 이름 줄임(Package(PCB) COST → PKG cost, K1 IND/CAP 기준값, 완제품 (Reel), Solder/LOT 등록, Fab Card 현황, SPL 현황 (HQ), TCF 계산기, PDT/TEG/WHC 통계 등), 그래도 길면 두 줄로 표시" },
       { area: "의뢰서 작성", text: "이전 차수 불러오기에 Package, Designer, Band, Filter Type 추가" },
+      { area: "의뢰서 작성", text: "IDT 입력 수정: 웨이퍼 종류/공정을 바꾼 뒤 두께 입력칸이 안 생기던 문제, 웨이퍼 변경 시 설비 목록이 비던 문제, IDT 종류를 바꾸면 고른 설비가 IDT#5 로 되돌아가던 문제, Special 선택 시 선택칸이 사라지던 문제" },
+      { area: "의뢰서 작성", text: "레이어 두께는 칸마다 숫자 하나만 허용 (예전에는 '15/5/139/10' 이 검사를 통과해 저장 단계에서 실패), Dual-IDT M1B 두께도 검사" },
       { area: "코드 정리", text: "코드 리뷰 반영: MES 자동 보정이 값 변화 없이 '수정자 MES' 로 기록되던 가능성 제거, MES 연동 중 서버 응답이 멈추던 구조 수정, 서버 작업자 4개로 복귀(주기 작업 중복 실행 방지)" },
       { area: "코드 정리", text: "휴일 목록을 한 곳(korean-holidays.ts)에서 관리, 로그아웃 처리 통일, Fab Card 화면 안 쓰는 코드 정리, 백업 파일 삭제" },
       { area: "Form Review", text: "엑셀 버튼을 위로 이동(통계·투입일 필터와 한 줄), 표가 화면 아래까지 채움, 불필요한 여백 제거" },

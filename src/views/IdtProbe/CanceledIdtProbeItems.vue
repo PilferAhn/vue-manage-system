@@ -14,3 +14,11 @@ const orderParams = ref<ValidItdtProbeItemOrderParams>({
     direction: 'asc'
 });
 </script>
+
+<style scoped>
+.container {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+</style>

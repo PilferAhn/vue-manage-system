@@ -157,6 +157,11 @@ export const menuItems: SidebarItem[] = [
         index: "/calculator/marking_finder",
         title: "POD",
         permiss: "11",
+      },
+      {
+        index: "/tools/drc",
+        title: "DRC(개발중)",
+        permiss: "11",
       }
       // {
       //   index: "/calculator/rf-limit",

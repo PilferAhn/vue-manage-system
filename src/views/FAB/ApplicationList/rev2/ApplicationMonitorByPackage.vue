@@ -43,18 +43,10 @@ export default {};
 
       <!-- 필터/엑셀 버튼: 표 아래에 있던 것을 위로 옮겨 표가 화면 끝까지 차게 함 -->
       <div class="toolbar-actions">
-        <el-button type="info" :plain="!showLotId" @click="showLotId = !showLotId">
-          {{ showLotId ? tt("LOT ID 숨기기") : tt("LOT ID 보기") }}
-        </el-button>
         <el-button type="warning" :plain="!isDealyFab" @click="toggleLateFilter">
           {{ isDealyFab ? tt("원래 데이터 보기") : tt("지연 과제 보기") }}
         </el-button>
-        <el-button type="warning" :plain="!isDVonly" @click="toggleDVFilter">
-          {{ isDVonly ? "Cancel DV" : "DV only" }}
-        </el-button>
-        <el-button type="warning" :plain="!isTransitedOnly" @click="toggleTransitedFilter">
-          {{ isTransitedOnly ? tt("전체 보기") : tt("출하완료 보기") }}
-        </el-button>
+        <!-- [DV only], [출하완료 보기] 버튼은 필요 없어 제거 (2026-12-05 사용자 요청) -->
         <el-button type="primary" @click="handleExcelSubmit">
           {{ tt("개발 샘플 진행 상황 EXCEL") }}
         </el-button>
@@ -62,8 +54,6 @@ export default {};
     </div>
 
     <div ref="tableBox">
-    <!-- LOT ID 열 숨김용 스타일 (열 id 는 표가 만든 값이라 런타임에 생성) -->
-    <component :is="'style'">{{ lotIdHideCss }}</component>
     <el-table
       ref="tableRef"
       :data="filteredApplicationData"
@@ -102,8 +92,7 @@ export default {};
         :align="'center'"
       />
       
-      <!-- Wafer LOT ID: 기본 숨김, 상단 "LOT ID 보기" 버튼으로 표시.
-           v-if 로 열을 넣고 빼면 표 전체 행을 다시 그려 수 초씩 멈추므로, 열은 그대로 두고 CSS 로 폭만 0 으로 줄인다 -->
+      <!-- Wafer LOT ID: 항상 표시 (2026-12-05 사용자 요청으로 "LOT ID 보기" 버튼 제거) -->
       <el-table-column
         column-key="lotIdCol"
         width="110"
@@ -654,26 +643,7 @@ const searchCategory = useSessionRef<string>(sk("searchCategory"), "productName"
 if (!["designer", "productName"].includes(searchCategory.value)) searchCategory.value = "productName";
 const isRunningFab = useSessionRef<boolean>(sk("isRunningFab"), true);
 const isDealyFab = useSessionRef<boolean>(sk("isDealyFab"), false);
-const isDVonly = useSessionRef<boolean>(sk("isDVonly"), false);
-const isTransitedOnly = useSessionRef<boolean>(sk("isTransitedOnly"), false);
-// Wafer LOT ID 열 표시 여부 (기본 숨김, F5 후에도 유지)
-const showLotId = useSessionRef<boolean>(sk("showLotId"), false);
-// 숨김은 CSS 로만 처리 (행을 다시 그리지 않아 즉시 반영): 열 폭 0 + 셀 내용 숨김.
-// 셀(th/td)과 <col name> 에는 표가 만든 열 id(el-table_N_column_M)가 붙어 있어 이것으로 지정한다.
 const tableRef = ref<any>(null);
-const lotIdColId = computed<string>(() => {
-  const cols = tableRef.value?.store?.states?.columns?.value ?? [];
-  return cols.find((c: any) => c.columnKey === "lotIdCol")?.id ?? "";
-});
-const lotIdHideCss = computed(() => {
-  const id = lotIdColId.value;
-  if (showLotId.value || !id) return "";
-  return (
-    `col[name="${id}"]{width:0 !important}` +
-    `th.${id},td.${id}{padding:0 !important;border-width:0 !important}` +
-    `th.${id}>.cell,td.${id}>.cell{display:none !important}`
-  );
-});
 // Clear the search input
 function handleClear() {
   searchTerm.value = ""; // Reset search term
@@ -750,27 +720,8 @@ const filteredData = computed(() => {
     tempApp.value = tempApp.value;
   }
 
-  if (isDVonly.value) {
-    // Filter by first character 'D' in productName
-    tempApp.value = tempApp.value.filter((item) => item.productName.charAt(0) === 'D');
-  }
-
-  if (isTransitedOnly.value) {
-    // Keep only the lotStatus.operationId 'TRANSIT'
-    const filteredTransited = tempApp.value.map((item) => {
-      return {
-        ...item,
-        lotStatus: item.lotStatus.filter((lot) =>
-          lot.operation.operationId === 'TRANSIT'
-        ),
-      };
-    });
-
-    // Filter applications that have length > 0 in lotStatus
-    tempApp.value = filteredTransited.filter((item) =>
-      item.lotStatus.length > 0
-    );
-  }
+  // "DV only"(P/N 이 D 로 시작하는 것만), "출하완료 보기"(현재 공정이 TRANSIT 인 lot 만) 필터는
+  // 필요 없어 제거함 (2026-12-05 사용자 요청). 예전에 켜 둔 상태가 브라우저에 남아 있어도 적용되지 않는다.
 
   if (isFiltered.value) {
     temp.value = [];
@@ -1315,13 +1266,6 @@ const toggleLateFilter = () => {
   isDealyFab.value = !isDealyFab.value;
 };
 
-const toggleDVFilter = () => {
-  isDVonly.value = !isDVonly.value;
-};
-
-const toggleTransitedFilter = () => {
-  isTransitedOnly.value = !isTransitedOnly.value;
-};
 
 </script>
 

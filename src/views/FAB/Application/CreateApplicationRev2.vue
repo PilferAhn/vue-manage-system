@@ -67,6 +67,8 @@
     fetchPreviousRevisionCandidates,
     fetchFabRequest,
     applyProcessSections,
+    applyFullCopy,
+    isDvProductName,
     takeProcessSnapshot,
     refillPhotoFromMemory,
   } from "../../../utils/Fab/fab-revision-utils";
@@ -260,7 +262,12 @@ import { sendGetRequest, sendPostRequest } from "../../../utils/httpProtocol";
       showForm.value = false;
       await nextTick();
 
-      applyProcessSections(fabApplication, source, sourceSawType);
+      if (isDvProductName(fabApplication.productName)) {
+        // DV: T 기종 의뢰서를 통째로 불러오고 날짜 4개와 Quantity 만 비움
+        applyFullCopy(fabApplication, source, sourceSawType);
+      } else {
+        applyProcessSections(fabApplication, source, sourceSawType);
+      }
       Object.keys(sawType).forEach((k) => delete (sawType as any)[k]);
       Object.assign(sawType, sourceSawType);
 

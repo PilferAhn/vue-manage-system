@@ -14,3 +14,12 @@ const orderParams = ref<ValidItdtProbeItemOrderParams>({
     direction: 'asc'
 });
 </script>
+
+<style scoped>
+/* 다른 화면의 전역 .container(width 85~90%) 가 새어 들어와도 꽉 채움 */
+.container {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+</style>

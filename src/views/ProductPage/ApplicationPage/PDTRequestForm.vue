@@ -565,4 +565,14 @@ function handleDownload() {
 
 
 </style>
+
+<style scoped>
+/* PDTRequestForm.css 의 .container/.form-box (85%) 를 이 화면에서는 꽉 채움 */
+.container,
+.form-box {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+</style>
 ./Application1

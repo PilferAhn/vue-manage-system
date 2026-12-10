@@ -1,7 +1,7 @@
 import axios from "axios";
 // tegUtility.ts
 import { ref, nextTick } from "vue";
-import { ElMessage, FormInstance } from "element-plus";
+import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
 import { TegApplication, waferInformation, MeasInfo } from "./tegTypes";
 import { TegApplication as oldTegApplication } from "./waferMeasurementHelper";
 import { TegApplication as newTegApp } from "../interface/Teg/teg";
@@ -21,6 +21,7 @@ function checkMeasTypes(measInfo: MeasInfo[]): boolean {
     "TEG-1.5",
     "TEG-N",
     "TEG-2",
+    "TEG-2.5",
     "TEG-3",
     "TCF",
     "CPW",
@@ -147,6 +148,15 @@ export async function updateForm(
       }
 
       if (!hasEmptyFreqSectionName(formData.measInfo)) {
+        return false;
+      }
+
+      // 가장 조밀한 주파수 step 검사 (0.25 MHz 기준)
+      // TEG - Normal (priority 1, 2) 은 이 규칙을 적용하지 않는다. (Product: priority 3, 4, 5 만 적용)
+      if (
+        !isTegNormal(formData.applicationType, formData.isAOI) &&
+        !(await confirmDenseFreqStep(formData.measInfo))
+      ) {
         return false;
       }
 
@@ -543,6 +553,15 @@ export async function submitForm(
         return false;
       }
 
+      // 가장 조밀한 주파수 step 검사 (0.25 MHz 기준)
+      // TEG - Normal (priority 1, 2) 은 이 규칙을 적용하지 않는다. (Product: priority 3, 4, 5 만 적용)
+      if (
+        !isTegNormal(formData.applicationType, formData.isAOI) &&
+        !(await confirmDenseFreqStep(formData.measInfo))
+      ) {
+        return false;
+      }
+
       // 우선순위 설정
       formData.priority = setPriority(formData.applicationType, formData.isAOI);
 
@@ -748,6 +767,15 @@ export async function submitForm2(
 
       // Frequency Section 이름 누락 확인
       if (!hasEmptyFreqSectionName(formData.measInfo)) {
+        return false;
+      }
+
+      // 가장 조밀한 주파수 step 검사 (0.25 MHz 기준)
+      // TEG - Normal (priority 1, 2) 은 이 규칙을 적용하지 않는다. (Product: priority 3, 4, 5 만 적용)
+      if (
+        !isTegNormal(formData.applicationType, formData.isAOI) &&
+        !(await confirmDenseFreqStep(formData.measInfo))
+      ) {
         return false;
       }
 
@@ -1029,9 +1057,119 @@ function hasEmptyFreqSectionName(measInfo: MeasInfo[]): boolean {
           "문자열은 입력할 수 없습니다. 주파수 값만 입력해주세요"
         );
       }
+
+      // Stop 은 Start 보다 커야 한다. (Normal/Product 구분 없이 모든 의뢰에 적용)
+      const startNum = parseFloat(freqsection.start);
+      const stopNum = parseFloat(freqsection.stop);
+      if (!isNaN(startNum) && !isNaN(stopNum) && stopNum <= startNum) {
+        ElMessage.error(
+          `주파수 범위가 잘못 입력되었습니다. Stop(${freqsection.stop})은 Start(${freqsection.start})보다 커야 합니다.`
+        );
+        return false;
+      }
     }
   }
   return true;
+}
+
+const FREQ_STEP_NEW = 0.25; // MHz, 변환 후 step
+const FREQ_STEP_EPS = 1e-6;
+const FREQ_STEP_SIMILAR = 0.05; // 가장 조밀한 step 과 5% 이내면 "비슷한" 구간으로 본다
+
+function getFreqStep(section: { start: string; stop: string; point: string }) {
+  const start = parseFloat(section.start);
+  const stop = parseFloat(section.stop);
+  const point = parseFloat(section.point);
+  if (isNaN(start) || isNaN(stop) || isNaN(point) || point <= 1) return null;
+  return (stop - start) / (point - 1);
+}
+
+function applyFreqStep(sections: { start: string; stop: string; point: string }[]) {
+  for (const section of sections) {
+    const span = parseFloat(section.stop) - parseFloat(section.start);
+    // 0.25 로 나누어떨어지지 않으면 올림해서 stop 까지 덮도록 한다.
+    const count = Math.ceil(span / FREQ_STEP_NEW - FREQ_STEP_EPS);
+    section.point = String(count + 1);
+  }
+}
+
+/**
+ * 가장 조밀한 주파수 구간(step 이 가장 작은 구간)을 검사한다.
+ * - step > 0.25 MHz : 경고만 보여주고 무조건 0.25 MHz 로 변환 (성긴 측정은 허용하지 않음)
+ * - step < 0.25 MHz : 0.25 MHz 로 변환할지 묻는다. (예: 변환 / 아니오: 입력값 그대로)
+ * - step = 0.25 MHz : 변경 없음
+ * - 변환 대상은 가장 조밀한 구간과 step 이 비슷한(±5%) 구간 전부이다. 그 외 구간은 그대로 둔다.
+ * - 반환값 false 는 팝업을 닫아서(X, ESC) 의뢰서 작성을 중단한다는 의미이다.
+ */
+async function confirmDenseFreqStep(measInfo: MeasInfo[]): Promise<boolean> {
+  const all: { section: { start: string; stop: string; point: string }; step: number }[] = [];
+  let minStep = Infinity;
+
+  for (const meas of measInfo) {
+    for (const section of meas.freqSectionInfo) {
+      const step = getFreqStep(section);
+      if (step === null) continue;
+      all.push({ section, step });
+      minStep = Math.min(minStep, step);
+    }
+  }
+  if (all.length === 0) return true;
+
+  // 가장 조밀한 step 과 비슷한(±1%) 구간은 모두 대상이다.
+  const targets = all
+    .filter((x) => Math.abs(x.step - minStep) <= minStep * FREQ_STEP_SIMILAR)
+    .map((x) => x.section);
+
+  // 가장 조밀한 곳이 0.25 보다 크면 무조건 변환
+  if (minStep > FREQ_STEP_NEW + FREQ_STEP_EPS) {
+    applyFreqStep(targets);
+    await ElMessageBox.alert(
+      `가장 조밀한 구간의 주파수 step이 ${FREQ_STEP_NEW} MHz 보다 큽니다.<br>` +
+        `${FREQ_STEP_NEW} MHz 로 자동 변환되었습니다. (Point 수 자동 재계산)`,
+      "주파수 Step 변환 안내",
+      {
+        confirmButtonText: "확인",
+        type: "warning",
+        dangerouslyUseHTMLString: true,
+        closeOnClickModal: false,
+      }
+    );
+    return true;
+  }
+
+  // 가장 조밀한 곳이 0.25 MHz 이면 아무것도 하지 않는다.
+  if (Math.abs(minStep - FREQ_STEP_NEW) < FREQ_STEP_EPS) return true;
+
+  // 가장 조밀한 곳이 0.25 보다 작으면 개발자에게 선택하게 한다.
+  try {
+    await ElMessageBox.confirm(
+      `가장 조밀한 구간의 주파수 step이 ${Number(minStep.toFixed(4))} MHz 입니다.<br>` +
+        `${FREQ_STEP_NEW} MHz 로 자동 변환하시겠습니까?<br><br>` +
+        `<b>예</b>: ${FREQ_STEP_NEW} MHz 로 변환 (Point 수 자동 재계산)<br>` +
+        `<b>아니오</b>: 입력한 값 그대로 사용`,
+      "주파수 Step 확인",
+      {
+        confirmButtonText: "예 (0.25 MHz 변환)",
+        cancelButtonText: "아니오 (입력값 사용)",
+        type: "warning",
+        dangerouslyUseHTMLString: true,
+        distinguishCancelAndClose: true,
+        closeOnClickModal: false,
+      }
+    );
+  } catch (action) {
+    // "아니오" -> 입력값 그대로 진행, 그 외(X, ESC) -> 작성 중단
+    return action === "cancel";
+  }
+
+  applyFreqStep(targets);
+  return true;
+}
+
+// 측정 큐의 "TEG - Normal" 분류 (priority 1, 2). setPriority 와 같은 기준을 사용한다.
+function isTegNormal(applicationType: string, isAOI: string): boolean {
+  const priority = setPriority(applicationType, isAOI);
+  return priority === "1" || priority === "2";
 }
 
 function setPriority(applicationType: string, isAOI: string) {

@@ -45,6 +45,13 @@ const ja: Record<string, string> = {
   "OUT 계획": "OUT 計画",
   "FAB OUT 계획": "FAB OUT 計画",
   "WHC 도착": "WHC 到着",
+  "(Fab Card 작성)": "(Fab Card 作成)",
+  "Fab Card 현황 ›": "Fab Card 状況 ›",
+  "Fab Card 전달일 전 근무일 15:00 까지 작성되지 않으면 작성 요청 메일이 발송됩니다. 이미 입력하셨으면 무시하셔도 됩니다.":
+    "Fab Card 引渡日の前営業日 15:00 までに作成されていない場合、作成依頼メールが送信されます。既にご入力済みの場合は無視していただいて構いません。",
+  "작성할 Fab Card 가 없습니다": "作成するFab Cardはありません",
+  "Fab Card 전달일": "Fab Card 引渡日",
+  투입예정일: "投入予定日",
 
   // ── Sample Monitor 표 ───────────────────
   "검색 기준": "検索条件",

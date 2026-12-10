@@ -42,15 +42,25 @@ const handleSearchQuery = async (query: any) => {
 
   // cspTableData.value = result;
 
-  customList.value = result.map(item => {
+  const rows = result.map((item, index) => {
     // const rawBox = item.box_id ?? '';
     // const [datePart, boxId] = rawBox.split('/');
     return {
       ...item,                         // 기존 데이터 유지
       tx_date: "-",  // 출하일자 (yyyyMMdd)
       // box_id: boxId ?? '-'              // 슬래시 뒤쪽
+      _order: index, // 서버가 준 순서 = 처음 등록한 순서
     };
   });
+  // 최신순 (2026-12-09 사용자 요청): 요구일(= 마지막 저장일, 저장할 때마다 그날로 바뀜) 늦은 것이 위.
+  // 요구일이 같으면 나중에 등록한 의뢰서가 위.
+  rows.sort((a, b) => {
+    const da = a.default_requireDate || "";
+    const db = b.default_requireDate || "";
+    if (da !== db) return da < db ? 1 : -1;
+    return b._order - a._order;
+  });
+  customList.value = rows;
 };
 
 const boxIdFormat = (str?: string) => {

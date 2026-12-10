@@ -41,7 +41,21 @@ export const tegTypes = ref([
   },
   {
     index: 7,
+    name: "TEG-2.5",
+    options: { ...defaultTestTypeOptions },
+  },
+  {
+    index: 8,
     name: "TEG-3",
+    options: { ...defaultTestTypeOptions },
+  },
+  // 재측정: 측정 버튼을 누르면 회차를 묻고 name 이 TEG-2-RE{회차} 로 바뀐다 (MeasTemperature.vue 의 onMeasClick)
+  // 서버는 TEG-2-RE{숫자} 형태를 대표 측정 종류로 인식한다 (crud_teg_meas_info.is_main_meas_type)
+  {
+    index: 9,
+    name: "TEG-2-RE",
+    baseName: "TEG-2-RE",
+    askRound: true,
     options: { ...defaultTestTypeOptions },
   },
 ]);

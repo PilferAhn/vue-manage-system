@@ -641,27 +641,35 @@ export async function getApplicationList(
   return applications.value;
 }
 
+/**
+ * 레이어 두께 검사: 칸마다 0 이상의 정수 하나 (DB 칼럼이 정수)
+ * 2026-11-23: 예전 parseFloat 검사는 "15/5/139/10" 처럼 한 칸에 여러 값을 넣어도 앞의 15 만 보고 통과시켜,
+ * 저장 단계에서야 실패했음 → 숫자만 허용
+ */
 export function validateIdtLayers(layers: Layer[]): boolean {
-  if (layers === null) {
+  if (layers === null || layers === undefined) {
     return true;
   }
-  if (layers.length > 0) {
-    for (const layer of layers) {
-      // layer.thinckness 값이 undefined, null, NaN 또는 0보다 작으면 false 반환
-      const thickness = parseFloat(layer.thickness as any); // float로 변환 시도
-      if (isNaN(thickness) || thickness === undefined || thickness < 0) {
-        return false;
-      }
-    }
-  }
-  return true;
+  return layers.every((layer) => /^\d+$/.test(String(layer.thickness ?? "").trim()));
 }
+
+const LAYER_INPUT_HINT = "칸마다 숫자 하나만 입력하세요 (예: 15). 여러 층이면 IDT 종류에서 해당 구성을 고르세요.";
 
 export function validatingForm(applciation: FabRequestForm) {
   if (!validateIdtLayers(applciation.idtLayers)) {
     ElMessage({
-      message: "IDT 레이어의 두께 값이 유효하지 않습니다. 값을 확인해주세요.",
+      message: `IDT 레이어의 두께 값이 유효하지 않습니다. ${LAYER_INPUT_HINT}`,
       type: "error",
+      duration: 6000,
+    });
+    return false;
+  }
+
+  if (applciation.isDualIdt && !validateIdtLayers(applciation.idt2Layers)) {
+    ElMessage({
+      message: `M1B(IDT2) 레이어의 두께 값이 유효하지 않습니다. ${LAYER_INPUT_HINT}`,
+      type: "error",
+      duration: 6000,
     });
     return false;
   }

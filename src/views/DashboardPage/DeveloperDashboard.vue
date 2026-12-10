@@ -117,6 +117,41 @@
       </el-col>
     </el-row>
 
+    <!-- To do: 내가 담당/의뢰한 건 중 MES 기준 Fab Card 미작성 건 (전달일 순). 같은 기준으로 전달일 전 근무일 15:00 에 요청 메일 발송 -->
+    <el-card shadow="hover" class="mgb20">
+      <template #header>
+        <div class="card-head">
+          <span class="card-title">
+            To do <small>{{ t("(Fab Card 작성)") }}</small>
+            <el-tag v-if="!todoLoading" :type="todoList.length ? 'danger' : 'success'" size="small" class="todo-count">{{ todoList.length }}</el-tag>
+          </span>
+          <el-button v-if="canOpenFabCardMonitor" link type="primary" @click="go('PlanedWholeApps')">{{ t("Fab Card 현황 ›") }}</el-button>
+        </div>
+      </template>
+      <div class="todo-note">{{ t("Fab Card 전달일 전 근무일 15:00 까지 작성되지 않으면 작성 요청 메일이 발송됩니다. 이미 입력하셨으면 무시하셔도 됩니다.") }}</div>
+      <el-table
+        :data="todoList"
+        v-loading="todoLoading"
+        size="small"
+        border
+        max-height="260"
+        :empty-text="t('작성할 Fab Card 가 없습니다')"
+        @row-click="openApp"
+        class="click-rows"
+      >
+        <el-table-column prop="productName" :label="t('Product Name')" min-width="150" align="center" />
+        <el-table-column prop="quantity" :label="t('매수')" width="70" align="center" />
+        <el-table-column :label="t('Fab Card 전달일')" width="140" align="center">
+          <template #default="{ row }">
+            <span :class="{ 'todo-due': isDueSoon(row) }">{{ formatDate(row.calFabCardConveyDate()) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('투입예정일')" width="140" align="center">
+          <template #default="{ row }">{{ formatDate(row.wantedFabStartDate) }}</template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+
     <!-- 내 샘플 모니터: Sample Monitor 화면의 표를 그대로 사용 (본인 샘플만). 표 안에서 가로 스크롤 -->
     <el-card shadow="hover" class="mgb20">
       <template #header>
@@ -213,6 +248,8 @@ import MesChangeBadge from "../FAB/Common/MesChangeBadge.vue";
 import ApplicationMonitorByPackage from "../FAB/ApplicationList/rev2/ApplicationMonitorByPackage.vue";
 import { FabRequest } from "../../interface/fab-application-rev2";
 import { getAppByPackageType } from "../../utils/Fab/fab-application-monitor";
+import { fetchFabCardRecentWeeks } from "../../utils/Fab/fab-card-monitor";
+import { getMesFabFormInfo } from "../FAB/ApplicationList/rev2/ApplicationTable";
 import { useSessionRef } from "../../utils/session-state";
 import { usePermissStore } from "../../store/permiss";
 import { getUserId, getUserName, getDepartment } from "../../utils/account-utils";
@@ -259,6 +296,37 @@ const canCreate = ref<boolean | null>(null);
 
 // "내 의뢰서 목록" 화면 권한(ms_keys "2"): 없으면 버튼을 숨겨 403 화면으로 가지 않게 함
 const canOpenMyApplications = usePermissStore().key.includes("2");
+// "Fab Card 작성 현황" 화면 권한(ms_keys "11")
+const canOpenFabCardMonitor = usePermissStore().key.includes("11");
+
+// ── To do: 내 Fab Card 미작성 건 (MES 기준 Waiting, 전달일 순) ──
+// 요청 메일(서버 email_process/fab_card_reminder.py)과 같은 기준: 보류 제외, MES 에 없는 건(등록 대기/Not Found)은 제외
+const todoList = ref<FabRequest[]>([]);
+const todoLoading = ref(true);
+
+/** 전달일이 오늘 이전이거나 오늘/내일이면 빨간 글씨 */
+function isDueSoon(row: FabRequest): boolean {
+  const due = new Date(row.calFabCardConveyDate());
+  if (isNaN(due.getTime())) return false;
+  const limit = new Date();
+  limit.setHours(0, 0, 0, 0);
+  limit.setDate(limit.getDate() + 2);
+  return due.getTime() < limit.getTime();
+}
+
+async function loadTodo() {
+  try {
+    const apps = await fetchFabCardRecentWeeks(userId);
+    if (apps.length) await getMesFabFormInfo(apps);
+    todoList.value = apps
+      .filter((a: any) => !a.isPending && a.isFabCardCreated === false && (a.designer?.id === userId || a.requester?.id === userId))
+      .sort((a, b) => new Date(a.calFabCardConveyDate()).getTime() - new Date(b.calFabCardConveyDate()).getTime());
+  } catch (e) {
+    console.error("To do (Fab Card) 조회 실패:", e);
+  } finally {
+    todoLoading.value = false;
+  }
+}
 
 // ── 내 샘플 모니터 (Sample Monitor 와 같은 조회 조건 + 본인 기준) ──
 const myApps = ref<any[]>([]);
@@ -429,6 +497,7 @@ onMounted(() => {
     .catch(() => (canCreate.value = null));
   loadSamples();
   loadForms();
+  loadTodo();
 });
 onBeforeUnmount(() => window.clearInterval(timer));
 </script>
@@ -596,6 +665,20 @@ onBeforeUnmount(() => window.clearInterval(timer));
 .mes-mark {
   margin-left: 4px;
   font-size: 11px;
+}
+
+/* To do */
+.todo-note {
+  font-size: 12px;
+  color: #909399;
+  margin-bottom: 8px;
+}
+.todo-count {
+  margin-left: 6px;
+}
+.todo-due {
+  color: #f56c6c;
+  font-weight: 700;
 }
 
 /* 달력 */

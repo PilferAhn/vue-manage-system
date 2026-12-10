@@ -431,6 +431,16 @@ const routes: RouteRecordRaw[] = [
             /* webpackChunkName: "table" */ "../views/Calculator/Markings/MarkingFinder.vue"
           ),
       },
+      {
+        path: "/tools/drc",
+        name: "DrcCheck",
+        meta: {
+          title: "DRC(개발중)",
+          permiss: "11",
+        },
+        component: () =>
+          import(/* webpackChunkName: "table" */ "../views/Drc/DrcCheck.vue"),
+      },
     
       {
         path: "/calculator/rf-limit",

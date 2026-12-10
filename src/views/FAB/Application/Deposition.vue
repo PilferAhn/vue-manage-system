@@ -22,9 +22,9 @@
   
       <br />
       <section class="section">
-        <div v-if="props.fabApplication.idtId === 7">
-        </div>
-        <div v-else>
+        <!-- 2026-11-23: 예전에는 Special(idtId 7, 레이어 없음)을 고르면 이 영역 전체(선택칸 포함)가 숨겨져
+             다른 종류로 되돌릴 수 없었음 → 선택칸은 항상 표시, 레이어가 없을 때만 안내 문구 -->
+        <div>
           <el-descriptions title="Thickness(IDT 증착)" :column="4" :border="true">
             <template #extra>
               <div class="extra-container">
@@ -70,6 +70,12 @@
               <el-input v-model="layer.thickness"></el-input>
             </el-descriptions-item>
           </el-descriptions>
+          <div v-if="props.fabApplication.idtId != null && layers.length === 0" class="no-layer-note">
+            이 IDT 종류는 두께 입력 항목이 없습니다.
+          </div>
+          <div v-else-if="props.fabApplication.idtId == null" class="no-layer-note">
+            IDT 종류를 선택하면 레이어별 두께 입력칸이 생깁니다. (칸 하나에 레이어 하나, 숫자만)
+          </div>
           <el-descriptions v-if="props.fabApplication.idtProcessId === 'Etching'" title="IDT Etching" :column="3" :border="true" style="margin-top: 20px;">
             <template #extra>
               <div class="extra-container">
@@ -197,20 +203,18 @@ import LongInputText2 from "../../Common/LongInputText2.vue";
     { key: 2, label: "Lift-off", value: "Lift-off" },
   ]);
   
+  // 처음 그릴 때(의뢰서 보기 / 이전 차수 불러오기): 저장된 값을 그대로 보여 줌. 여기서는 값을 바꾸지 않음
   onMounted(() => {
     if (Object.keys(props.sawType).length !== 0) {
       depositionOptions.value = generateIdtOptions(props.sawType.idtTypes);
       depositionOptions2.value = generateIdtOptions(props.sawType.idtTypes);
       Object.assign(layers, props.fabApplication.idtLayers);
-      machineOptions.value = generateMachineOptions(
-        props.sawType.idtTypes,
-        props.fabApplication.idtId.toString()
-      );
-  
-      machineOptions2.value = generateMachineOptions(
-        props.sawType.idtTypes,
-        props.fabApplication.idtId.toString()
-      );
+      const idtIdStr = props.fabApplication.idtId != null ? String(props.fabApplication.idtId) : "";
+      machineOptions.value = generateMachineOptions(props.sawType.idtTypes, idtIdStr);
+      machineOptions2.value = generateMachineOptions(props.sawType.idtTypes, idtIdStr);
+      if (props.fabApplication.idtId != null) {
+        machineOptions3.value = setMachineForEtching(props.fabApplication.idtId, props.sawType.idtTypes);
+      }
       if (machineOptions.value.length == 1) {
         props.fabApplication.idtMachineName = machineOptions.value[0].value;
       }
@@ -219,6 +223,7 @@ import LongInputText2 from "../../Common/LongInputText2.vue";
         Object.assign(layers2 , props.fabApplication.idt2Layers)
       }
     }
+    lastAppliedIdtId = props.fabApplication.idtId; // 저장된 종류를 기준으로 시작
   });
   
   watch(
@@ -250,143 +255,116 @@ import LongInputText2 from "../../Common/LongInputText2.vue";
     }
   );
   
-  // IDT Thickness 입력을 활성하게 해주는 Watch
+  // ─────────────────────────────────────────────────────────────
+  // IDT 종류 → 레이어 두께 입력칸 / 증착 설비 / Etching 설비 (2026-11-23 정리)
+  // 예전에는 "idtId 값이 바뀌었을 때" 만 입력칸을 만들어서, 웨이퍼 종류·공정을 바꾸며 값을 비웠다가
+  // 같은 값(예: AlCu)으로 되돌리면 칸이 다시 만들어지지 않아 선택칸만 있고 입력칸이 비는 문제가 있었음
+  // → 아래 함수가 종류에 맞춰 직접 만듦 (같은 레이어 구성이면 입력한 두께는 유지)
+  // ─────────────────────────────────────────────────────────────
+
+  /** 목록에 있으면 지금 값, 없으면 첫 번째 (없으면 "") */
+  function keepOrFirst(current: string | undefined | null, options: OptionInterface[]): string {
+    if (current && options.some((o) => o.value === current)) return current;
+    return options[0]?.value ?? "";
+  }
+
+  // 마지막으로 입력칸을 맞춘 IDT 종류 (Dual-IDT 복사는 종류가 실제로 바뀔 때만 → M1B 에 따로 넣은 두께 보호)
+  let lastAppliedIdtId: number | null | undefined = undefined;
+
+  function applyIdtType(idtId: number | null | undefined) {
+    const idtTypes = props.sawType?.idtTypes ?? [];
+    const typeChanged = lastAppliedIdtId !== idtId;
+    lastAppliedIdtId = idtId;
+    if (idtId == null) {
+      layers.splice(0, layers.length);
+      props.fabApplication.idtLayers = layers;
+      machineOptions.value = [];
+      machineOptions3.value = [];
+      props.fabApplication.idtMachineName = "";
+      return;
+    }
+
+    const type = getIdtTypeByIdtId(idtTypes, idtId);
+    if (type) Object.assign(idtType, type);
+    layerNames.value = type?.name;
+
+    // 레이어 구성이 다를 때만 새로 만듦 (같은 구성이면 입력한 두께 유지)
+    const target = (type?.layers ?? []).map((l) => ({ ...l }));
+    const sameMaterials =
+      layers.length === target.length && layers.every((l, i) => l.material === target[i].material);
+    if (!sameMaterials) layers.splice(0, layers.length, ...target);
+    props.fabApplication.idtLayers = layers;
+
+    // 증착 설비: 고른 설비가 새 목록에 있으면 유지, 없으면 첫 번째
+    machineOptions.value = generateMachineOptions(idtTypes, String(idtId));
+    props.fabApplication.idtMachineName = keepOrFirst(props.fabApplication.idtMachineName, machineOptions.value);
+
+    // Etching 설비: 목록에 없는 값이면 비움
+    machineOptions3.value = setMachineForEtching(idtId, idtTypes);
+    if (
+      props.fabApplication.idtProcessMachineName &&
+      !machineOptions3.value.some((m) => m.value === props.fabApplication.idtProcessMachineName)
+    ) {
+      props.fabApplication.idtProcessMachineName = "";
+    }
+
+    if (typeChanged) syncDualIdt();
+  }
+
+  /** Dual-IDT: 1st IDT 구성을 M1B 쪽에 그대로 복사 (기존 동작 유지) */
+  function syncDualIdt() {
+    if (!props.fabApplication.isDualIdt) return;
+    layers2.splice(0, layers2.length, ...JSON.parse(JSON.stringify(layers)));
+    depositionOptions2.value.splice(0, depositionOptions2.value.length, ...JSON.parse(JSON.stringify(depositionOptions.value)));
+    machineOptions2.value.splice(0, machineOptions2.value.length, ...JSON.parse(JSON.stringify(machineOptions.value)));
+    props.fabApplication.idt2Layers = [...layers2];
+    props.fabApplication.idt2Id = props.fabApplication.idtId;
+  }
+
+  /** 공정(Etching/Lift-off)에 맞는 IDT 종류 목록. 지금 종류가 가능하면 유지, 아니면 첫 번째 */
+  function applyIdtProcess(processId: string | undefined) {
+    depositionOptions.value = generateIdtOptions2(props.sawType?.idtTypes ?? [], processId as string);
+    const current = props.fabApplication.idtId;
+    const allowed = current != null && depositionOptions.value.some((o) => Number(o.value) === Number(current));
+    const next = allowed ? current : depositionOptions.value.length ? parseInt(depositionOptions.value[0].value) : null;
+    props.fabApplication.idtId = next;
+    applyIdtType(next); // 값이 같아 아래 watch 가 안 돌아도 입력칸/설비를 맞춤
+  }
+
+  // 공정(Etching / Lift-off)을 바꾸면: 가능한 IDT 종류 목록 갱신 (고른 종류는 가능하면 유지)
   watch(
     () => props.fabApplication.idtProcessId,
-    (newVal) => { 
-      depositionOptions.value = generateIdtOptions2(
-        props.sawType.idtTypes,
-        newVal
-      );
-      // if (["HS", "NS"].includes(props.fabApplication.waferType)) {
-        props.fabApplication.idtId = parseInt(depositionOptions.value[0].value);
-      // } 
-      // else {
-      //   // TC CASE
-      //   props.fabApplication.idtId = parseInt(depositionOptions.value[0].value);
-      // }
-  
-      if (props.fabApplication.idtId !== null) {
-        machineOptions.value = generateMachineOptions(
-          props.sawType.idtTypes,
-          props.fabApplication.idtId.toString()
-        );
-        if (machineOptions.value.length == 1) {
-          props.fabApplication.idtMachineName = machineOptions.value[0].value;
-        } 
-        // else if (props.fabApplication.idtProcessId === "Lift-off") {
-        //   props.fabApplication.idtMachineName = machineOptions.value[0].value;
-        // }
-      }
-    }
+    (newVal) => applyIdtProcess(newVal)
   );
-  
-  // waferType 변경 감지
+
+  // 웨이퍼 종류를 바꾸면: 공정 목록을 정하고 Lift-off 로 시작, 그 웨이퍼의 첫 IDT 종류 + 입력칸 + 설비를 바로 채움
+  // (웨이퍼마다 IDT 종류 목록이 다르므로 이전 선택은 비움)
   watch(
     () => props.fabApplication.waferType,
     (newVal) => {
-      layerNames.value = "";
       props.fabApplication.depositionCondi = undefined;
-      layers.length = 0;
-      idtProcessIdList.value = [];      
+      idtProcessIdList.value = [];
+      newidtProcessList.value =
+        newVal === "TC"
+          ? [{ key: 2, label: "Lift-off", value: "Lift-off" }]
+          : [
+              { key: 1, label: "Etching", value: "Etching" },
+              { key: 2, label: "Lift-off", value: "Lift-off" },
+            ];
       props.fabApplication.idtId = null;
       props.fabApplication.idtMachineName = "";
-  
-      if (newVal === "TC") {
-        newidtProcessList.value = [
-          { key: 2, label: "Lift-off", value: "Lift-off" },
-        ];
-        props.fabApplication.idtProcessId = "Lift-off";
-      } else if (["NS", "HS"].includes(newVal)) {
-        newidtProcessList.value = [
-          { key: 1, label: "Etching", value: "Etching" },
-          { key: 2, label: "Lift-off", value: "Lift-off" },      
-        ];
-        props.fabApplication.idtProcessId = "Lift-off"
-      }
-      // 변경된 idtProcessId에 따라 depositionOptions을 다시 갱신
-    depositionOptions.value = generateIdtOptions2(
-      props.sawType.idtTypes,
-      props.fabApplication.idtProcessId
-    );
-
-    // IDT와 관련된 machineOptions 갱신
-    if (props.fabApplication.idtProcessId) {
-      machineOptions.value = generateMachineOptions(
-        props.sawType.idtTypes,
-        props.fabApplication.idtProcessId
-      );
-      if (machineOptions.value.length === 1) {
-        props.fabApplication.idtMachineName = machineOptions.value[0].value;
-      }
-    }
+      layers.splice(0, layers.length);
+      props.fabApplication.idtProcessId = "Lift-off";
+      applyIdtProcess("Lift-off");
     }
   );
 
-  // depositionCondi 변경 감지
+  // IDT 종류를 고르면: 레이어 입력칸 / 설비 목록
   watch(
     () => props.fabApplication.idtId,
-    (newVal) => {
-      
-      if (props.fabApplication.idtId != null) {
-        Object.assign(
-          idtType,
-          getIdtTypeByIdtId(props.sawType.idtTypes, props.fabApplication.idtId)
-        );
-  
-        layerNames.value = getLayerNameFromIdtTypes(
-          props.sawType.idtTypes,
-          props.fabApplication.idtId,
-          layers
-        );
-
-        // 증착 장비 옵션 생성
-        machineOptions.value = generateMachineOptions(
-          props.sawType.idtTypes,
-          props.fabApplication.idtId.toString()
-        );
-
-        if (machineOptions.value) {
-          props.fabApplication.idtMachineName = machineOptions.value[0].value;
-        }
-
-        props.fabApplication.idtLayers = layers;
-  
-        if (props.fabApplication.isDualIdt) {
-          // 깊은 복사하여 layers2 배열 업데이트
-          layers2.splice(
-            0,
-            layers2.length,
-            ...JSON.parse(JSON.stringify(layers))
-          );
-  
-          depositionOptions2.value.splice(
-            0,
-            depositionOptions.value.length,
-            ...JSON.parse(JSON.stringify(depositionOptions.value))
-          );
-          machineOptions2.value.splice(
-            0,
-            machineOptions.value.length,
-            ...JSON.parse(JSON.stringify(machineOptions.value))
-          );
-  
-          // Vue의 반응성을 유지하려면 spread 연산자로 새로운 배열 할당
-          props.fabApplication.idt2Layers = [...layers2];
-          props.fabApplication.idt2Id = props.fabApplication.idtId;
-        }
-
-        if (
-          props.fabApplication.waferType !== "TC" &&
-          props.fabApplication.idtProcessId === "Lift-off"
-        ) {
-          props.fabApplication.idtMachineName = machineOptions.value[0].value;
-        }
-        machineOptions3.value = setMachineForEtching(newVal, props.sawType.idtTypes);
-      }
-    }
+    (newVal) => applyIdtType(newVal)
   );
-  
+
   watch(
     () => props.fabApplication.idt2Id,
     (newVal, oldVal) => {
@@ -477,6 +455,12 @@ import LongInputText2 from "../../Common/LongInputText2.vue";
     display: flex;
     align-items: center;
     gap: 10px; /* 요소 간 간격 조정 */
+  }
+
+  .no-layer-note {
+    margin-top: 8px;
+    color: #909399;
+    font-size: 14px;
   }
   
   .custom-select {

@@ -69,7 +69,7 @@ import { resetCancelCheckPopup } from '../utils/Fab/fab-card-monitor';
 import { clearLoginState } from '../utils/login-session';
 
 // 화면을 고칠 때마다 이 날짜를 바꿔 주세요
-const LAST_UPDATED = '2026-11-23';
+const LAST_UPDATED = '2026-12-09';
 const info = isJapaneseUser()
 	? {
 			updated: '更新日',
