@@ -17,6 +17,7 @@ export const CHANGELOG: ChangeLogEntry[] = [
       { area: "CSP 조립의뢰서", text: "Product Size 를 SAP·MES 에서 못 가져오면 시트당 수량(pcs/Sheet)으로 추정해 팝업으로 확인 후 채움. 추정 크기가 Chip size 보다 클 때만 (사용자 요청)" },
       { area: "CSP 조립의뢰서", text: "SiN Open Size(개구부) 필수: 비어 있으면 빨간색으로 표시하고 임시저장·작성완료 불가 (사용자 요청)" },
       { area: "FAB Probe", text: "Complete 처리 시 개발자에게 측정 완료 메일 자동 발송 (참조: 김수정, hkoh) (사용자 요청)" },
+      { area: "FAB Probe", text: "(12/10) IDT프로브 완료 메일의 제목·본문에 Note 내용 표시: 'IDT프로브(Note)' (사용자 요청)" },
       { area: "메일", text: "TEG 완료 메일, FAB Probe 완료 메일의 글씨를 크고 보기 좋게 변경 (사용자 요청)" },
       { area: "일본어(WJC)", text: "CSP 조립의뢰서의 필수 항목 경고, Product Size 추정 팝업, 불러오기 창을 WJC 소속 사용자에게 일본어로 표시 (원어민 검수 전)" },
       { area: "CSP 조립의뢰서", text: "의뢰날짜: 열 때마다 오늘로 바뀌던 것을 처음 의뢰한 날짜가 유지되도록 변경 (새 의뢰서만 오늘 날짜) (사용자 요청)" },
