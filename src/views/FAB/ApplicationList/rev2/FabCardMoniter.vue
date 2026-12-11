@@ -186,6 +186,21 @@ onBeforeUnmount(() => {
   background-color: #f5d8b3;
 }
 
+/* 마우스를 올려도 줄 색(파랑/주황/빨강) 유지 (2026-12-11 사용자 요청)
+   - 기본 표는 마우스를 올린 줄의 칸을 연한 회색으로 덮음 → 칸을 투명하게 해서 줄 색이 보이게 함
+   - 파랑/주황은 마우스를 올린 줄만 조금 진하게 */
+.custom-table :deep(.success-row > td.el-table__cell),
+.custom-table :deep(.warning-row > td.el-table__cell),
+.custom-table :deep(.drop-row > td.el-table__cell) {
+  background-color: transparent !important;
+}
+.custom-table :deep(.success-row:hover) {
+  background-color: #b3d6ff;
+}
+.custom-table :deep(.warning-row:hover) {
+  background-color: #efc797;
+}
+
 /* Not Found 밑 "투입취소 확인 요망" (깜박이는 빨간 행에서도 읽히도록 흰 바탕) */
 .cancel-check {
   display: inline-block;

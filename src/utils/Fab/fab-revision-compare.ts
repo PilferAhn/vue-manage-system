@@ -469,43 +469,58 @@ export async function saveCompareImage(sections: CompareSection[], prevPn: strin
 const esc = (s: string) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
-/** 메일·문서에 붙여넣기 좋은 표 (글자 서식을 직접 넣음) */
+/**
+ * 메일·엑셀·워드·PPT 에 붙여넣기 좋은 표 (글자 서식을 직접 넣음).
+ * 전체를 "표 하나"로 만든다: 제목·P/N·4개 결과도 표의 윗줄로 넣음.
+ * (2026-12-11 수정: 조각을 따로 넣었더니 PowerPoint 가 글상자/표를 따로 만들어 같은 자리에 겹쳐 놓았음)
+ */
 function buildCompareHtml(sections: CompareSection[], prevPn: string, curPn: string): string {
-  const td = "border:1px solid #c0c4cc;padding:4px 10px;font-size:13px;";
-  const cards = sections
-    .map(
-      (s) =>
-        `<td style="${td}text-align:center;width:180px;background:${s.same ? "#f0f9eb" : "#fef0f0"};border:2px solid ${s.same ? "#67c23a" : "#f56c6c"}">` +
-        `<div style="font-weight:bold;font-size:14px">${esc(s.title)}</div>` +
-        `<div style="font-weight:bold;font-size:16px;color:${s.same ? "#3a8c1c" : "#d03030"}">${esc(sectionResult(s))}</div></td>`
-    )
-    .join("");
+  const base = `border:1px solid #c0c4cc;padding:4px 10px;font-size:10pt;font-family:${FONT.replace(/"/g, "'")};`;
+  // 바탕색은 칸마다 넣는다 (Office 는 줄(tr) 바탕색을 무시하는 경우가 있음)
+  const cell = (html: string, style = "", bg = "#ffffff", attrs = "") =>
+    `<td ${attrs} bgcolor="${bg}" style="${base}background:${bg};${style}">${html}</td>`;
+
+  const title =
+    `<tr>${cell(esc(L("투입계획서 전 차수 비교", "投入計画書 前回比較")), "font-size:16pt;font-weight:bold;color:#1f4e9c", "#ffffff", 'colspan="5"')}</tr>`;
+  const pn =
+    `<tr>${cell(
+      `${esc(L("전 차수", "前回"))} : ${esc(prevPn)} &rarr; <span style="color:#1f4e9c">${esc(L("이번 차수", "今回"))} : ${esc(curPn)}</span>`,
+      "font-size:11pt;font-weight:bold",
+      "#ffffff",
+      'colspan="5"'
+    )}</tr>`;
+  // 4개 결과: 한 칸에 색 글씨로 이어서 (칸 수가 5개라 4칸으로 나누면 폭이 들쭉날쭉해짐)
+  const summary =
+    `<tr>${cell(
+      sections
+        .map(
+          (s) =>
+            `<b>${esc(s.title)}</b> <b style="color:${s.same ? "#3a8c1c" : "#d03030"}">${esc(sectionResult(s))}</b>`
+        )
+        .join(" &nbsp;|&nbsp; "),
+      "font-size:15pt;padding:8px 10px", // 결과 요약 줄은 크게 (2026-12-11 사용자 요청)
+      sections.every((s) => s.same) ? "#f0f9eb" : "#fef0f0",
+      'colspan="5"'
+    )}</tr>`;
+
+  const th = (t: string) => cell(esc(t), "color:#ffffff;font-weight:bold", "#1f4e9c");
+  const head =
+    `<tr>${th(L("구분", "区分"))}${th(L("항목", "項目"))}${th(L("전 차수", "前回") + " " + prevPn)}` +
+    `${th(L("이번 차수", "今回") + " " + curPn)}${th(L("결과", "結果"))}</tr>`;
+
   const rows = orderedRows(sections)
     .map((r) => {
       const bg = r.same ? "#ffffff" : "#fde2e2";
-      const c = r.same ? "#333333" : "#b00000";
-      const b = r.same ? "normal" : "bold";
+      const v = r.same ? "color:#333333" : "color:#b00000;font-weight:bold";
       return (
-        `<tr style="background:${bg}"><td style="${td}color:#1f4e9c;font-weight:bold">${esc(r.section)}</td>` +
-        `<td style="${td}">${esc(r.label)}</td>` +
-        `<td style="${td}color:${c};font-weight:${b}">${esc(r.prev)}</td>` +
-        `<td style="${td}color:${c};font-weight:${b}">${esc(r.cur)}</td>` +
-        `<td style="${td}text-align:center;font-weight:bold;color:${r.same ? "#3a8c1c" : "#d03030"}">${esc(rowResult(r))}</td></tr>`
+        `<tr>${cell(esc(r.section), "color:#1f4e9c;font-weight:bold", bg)}` +
+        `${cell(esc(r.label), "", bg)}${cell(esc(r.prev), v, bg)}${cell(esc(r.cur), v, bg)}` +
+        `${cell(esc(rowResult(r)), `text-align:center;font-weight:bold;color:${r.same ? "#3a8c1c" : "#d03030"}`, bg)}</tr>`
       );
     })
     .join("");
-  const th = `${td}background:#1f4e9c;color:#ffffff;font-weight:bold;`;
-  return (
-    `<div style="font-family:${FONT.replace(/"/g, "'")};color:#222">` +
-    `<div style="font-size:18px;font-weight:bold;color:#1f4e9c">${esc(L("투입계획서 전 차수 비교", "投入計画書 前回比較"))}</div>` +
-    `<div style="font-size:15px;font-weight:bold;margin:6px 0">${esc(L("전 차수", "前回"))} : ${esc(prevPn)} &rarr; ` +
-    `<span style="color:#1f4e9c">${esc(L("이번 차수", "今回"))} : ${esc(curPn)}</span></div>` +
-    `<table style="border-collapse:collapse;margin:6px 0"><tr>${cards}</tr></table>` +
-    `<table style="border-collapse:collapse;margin-top:6px"><tr>` +
-    `<th style="${th}">${esc(L("구분", "区分"))}</th><th style="${th}">${esc(L("항목", "項目"))}</th>` +
-    `<th style="${th}">${esc(L("전 차수", "前回") + " " + prevPn)}</th><th style="${th}">${esc(L("이번 차수", "今回") + " " + curPn)}</th>` +
-    `<th style="${th}">${esc(L("결과", "結果"))}</th></tr>${rows}</table></div>`
-  );
+
+  return `<table style="border-collapse:collapse" cellspacing="0">${title}${pn}${summary}${head}${rows}</table>`;
 }
 
 function buildCompareText(sections: CompareSection[], prevPn: string, curPn: string): string {

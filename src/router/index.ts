@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory, RouteRecordRaw } from "vue-router";
 import { usePermissStore } from "../store/permiss";
 import { hasLoginSession, clearLoginState } from "../utils/login-session";
+import { isIdleExpired } from "../utils/idle-logout";
 import { setLastFromRoute } from "../utils/measurement-search";
 import Home from "../views/home.vue";
 import { fabRouteIndexList } from "./fab-router";
@@ -1011,6 +1012,10 @@ router.beforeEach(async (to, from, next) => {
   const permiss = usePermissStore();
   // 브라우저를 껐다 켠 경우(세션 쿠키 없음): 로그아웃하고 로그인 화면으로. 이전 화면 탭 목록도 비움 (2026-11-22)
   if (localStorage.getItem("ms_username") && !hasLoginSession()) {
+    clearLoginState();
+  }
+  // 2시간 동안 사용하지 않았으면 로그아웃 → 아래에서 로그인 화면으로 (2026-12-11, utils/idle-logout.ts)
+  if (isIdleExpired(to.name)) {
     clearLoginState();
   }
   const role = localStorage.getItem("ms_username");

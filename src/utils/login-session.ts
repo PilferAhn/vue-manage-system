@@ -8,12 +8,16 @@ import { usePermissStore } from "../store/permiss";
 import { useTagsStore } from "../store/tags";
 
 const SESSION_COOKIE = "rf_login_session";
+// idle-logout.ts 와 같은 이름 (서로 import 하면 순환되므로 여기 따로 둠)
+const LAST_ACTIVITY_KEY = "rf_last_activity";
 
 // 로그아웃 때 지우는 로그인 정보 (login.vue 가 저장하는 항목)
 const LOGIN_KEYS = ["ms_username", "id", "email", "role", "department", "ms_keys"];
 
 export function markLoginSession(): void {
   document.cookie = `${SESSION_COOKIE}=1; path=/; SameSite=Lax`;
+  // 자동 로그아웃(2시간 미사용) 기준 시각을 로그인 시각으로 (utils/idle-logout.ts)
+  localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
 }
 
 export function hasLoginSession(): boolean {
@@ -30,6 +34,7 @@ export function clearLoginSession(): void {
  */
 export function clearLoginState(): void {
   LOGIN_KEYS.forEach((k) => localStorage.removeItem(k));
+  localStorage.removeItem(LAST_ACTIVITY_KEY);
   clearLoginSession();
   usePermissStore().clearWebPermissions();
   useTagsStore().clearTags();

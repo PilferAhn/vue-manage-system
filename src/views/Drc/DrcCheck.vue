@@ -94,7 +94,7 @@
           <div v-if="st.error" class="drc-error-text">{{ st.error }}</div>
         </div>
         <div class="drc-hint drc-keep">
-          올린 도면과 결과는 서버에 {{ info.keep_days || 7 }}일 동안 보관된 뒤 지워집니다.
+          올린 도면은 검사가 끝나면 서버에서 바로 지워집니다. 결과(결과 DXF·도면 보기)는 {{ info.keep_hours || 1 }}시간 동안만 보관됩니다.
         </div>
       </div>
 
@@ -102,7 +102,7 @@
       <div class="drc-card drc-right">
         <div class="drc-result-head">
           <span class="drc-section">Results</span>
-          <span v-if="runName" class="drc-sub">{{ runName }}</span>
+          <span v-if="runName" class="drc-sub">{{ runName }}<template v-if="runAt"> · 실행 {{ runAt }}</template></span>
           <span class="drc-grow"></span>
           <el-tag v-if="count.error" type="danger" effect="dark">Error {{ count.error }}</el-tag>
           <el-tag v-if="count.check" effect="dark">CHECK {{ count.check }}</el-tag>
@@ -113,19 +113,29 @@
         <div class="drc-result-buttons">
           <el-button :disabled="!st.has_view" @click="openViewer(null)">전체 도면 보기</el-button>
           <el-button :disabled="!st.output" @click="download">결과 DXF 내려받기</el-button>
-          <el-button :disabled="!sortedResults.length" @click="copyResults">결과 복사</el-button>
+          <el-tooltip content="결과 표(Pass 포함)를 색과 함께 복사합니다. Word·Excel·메일에 붙여 넣으세요." placement="top">
+            <el-button :disabled="!sortedResults.length" @click="copyResults">결과 복사</el-button>
+          </el-tooltip>
           <el-checkbox v-model="hidePass" class="drc-hidepass">Pass 숨기기</el-checkbox>
+          <span class="drc-grow"></span>
+          <span class="drc-sub">규칙 줄을 누르면 Error Output 에서 그 부분을 보여 줍니다</span>
+          <el-button v-if="!logVisible" link type="primary" @click="logVisible = true">Error Output 펴기</el-button>
         </div>
 
+        <!-- 결과표와 Error Output 을 나란히 (좁은 화면에서는 Error Output 이 위) -->
+        <div class="drc-split" :class="{ 'drc-split-nolog': !logVisible }">
+        <div class="drc-pane drc-pane-table">
         <el-table
           :data="shownResults"
           row-key="rule"
           size="small"
           border
           class="drc-table"
-          max-height="520"
+          height="100%"
+          highlight-current-row
           :row-class-name="rowClass"
           empty-text="실행하면 결과가 여기에 나옵니다"
+          @row-click="onRowClick"
         >
           <el-table-column type="expand" width="28">
             <template #default="{ row }">
@@ -138,31 +148,37 @@
             </template>
           </el-table-column>
           <el-table-column prop="rule" label="Rule" width="76" align="center" />
-          <el-table-column label="Result" width="170" align="center">
+          <el-table-column label="Result" width="150" align="center">
             <template #default="{ row }">
               <span class="drc-badge" :class="'drc-' + row.kind">{{ row.result }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="desc" label="Description" min-width="220" show-overflow-tooltip />
-          <el-table-column label="" width="150" align="center">
+          <el-table-column prop="desc" label="Description" min-width="200" show-overflow-tooltip />
+          <el-table-column label="" width="120" align="center">
             <template #default="{ row }">
-              <el-button link type="primary" :disabled="!st.has_view" @click="openViewer(row)">도면</el-button>
-              <el-button link type="primary" :disabled="!row.help" @click="openHelp(row)">도움말</el-button>
+              <el-button link type="primary" :disabled="!st.has_view" @click.stop="openViewer(row)">도면</el-button>
+              <el-button link type="primary" :disabled="!row.help" @click.stop="openHelp(row)">도움말</el-button>
             </template>
           </el-table-column>
         </el-table>
-
-        <div class="drc-result-head drc-log-head">
-          <span class="drc-section">Error Output</span>
-          <span class="drc-grow"></span>
-          <el-button link @click="logVisible = !logVisible">{{ logVisible ? "접기" : "펴기" }}</el-button>
         </div>
-        <div v-show="logVisible" ref="logBox" class="drc-log">
-          <div
-            v-for="(l, i) in st.logs"
-            :key="i"
-            :style="{ color: logColor(l.color), fontWeight: l.bold ? 'bold' : 'normal', paddingLeft: l.indent ? '18px' : '0' }"
-          >{{ l.indent ? "- " + l.text : l.text }}</div>
+
+        <div v-show="logVisible" class="drc-pane drc-pane-log">
+          <div class="drc-result-head">
+            <span class="drc-section">Error Output</span>
+            <span v-if="logRule" class="drc-sub">{{ logRule }} 부분 표시</span>
+            <span class="drc-grow"></span>
+            <el-button link @click="logVisible = false">접기</el-button>
+          </div>
+          <div ref="logBox" class="drc-log">
+            <div
+              v-for="(l, i) in st.logs"
+              :key="i"
+              :class="{ 'drc-log-hit': logHits.includes(i) }"
+              :style="{ color: logColor(l.color), fontWeight: l.bold ? 'bold' : 'normal', paddingLeft: l.indent ? '18px' : '0' }"
+            >{{ l.indent ? "- " + l.text : l.text }}</div>
+          </div>
+        </div>
         </div>
       </div>
     </div>
@@ -266,6 +282,7 @@ const form = reactive<any>({ type: "", variant: "", sio2: 1200, automotive: fals
 
 const job = ref("");
 const runName = ref("");
+const runAt = ref("");   // 실행 날짜 (결과 복사에 넣는다)
 const uploading = ref(false);
 const st = reactive<any>({ state: "", progress: { done: 0, total: 0, current: "" }, logs: [], results: [], question: null, output: null, has_view: false, error: null, elapsed: null });
 let timer: any = null;
@@ -274,6 +291,8 @@ const hidePass = ref(false);
 const logVisible = ref(true);
 const noteVisible = ref(false);
 const logBox = ref<HTMLElement | null>(null);
+const logRule = ref("");          // Error Output 에서 보여 주는 규칙
+const logHits = ref<number[]>([]); // 그 규칙의 줄 번호 (강조)
 
 const typeInfo = computed(() => info.types.find((t: any) => t.name === form.type));
 const isBdmp = computed(() => !!typeInfo.value && typeInfo.value.bdmp);
@@ -372,6 +391,13 @@ function resetState() {
   Object.assign(st, { state: "", progress: { done: 0, total: 0, current: "" }, logs: [], results: [], question: null, output: null, has_view: false, error: null, elapsed: null });
   viewData = null;
   viewJob = "";
+  logRule.value = "";
+  logHits.value = [];
+}
+function nowText() {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
 }
 
 async function execute() {
@@ -392,7 +418,8 @@ async function execute() {
     const res = await axios.post(API + "/run", fd);
     job.value = res.data.job;
     runName.value = res.data.filename + " · " + form.type;
-    sessionStorage.setItem(JOB_KEY, JSON.stringify({ job: job.value, name: runName.value }));
+    runAt.value = nowText();
+    sessionStorage.setItem(JOB_KEY, JSON.stringify({ job: job.value, name: runName.value, at: runAt.value }));
     st.state = "queued";
     startPolling();
   } catch (e: any) {
@@ -479,26 +506,95 @@ function openHelp(row: any) {
   if (row.help) window.open(row.help, "_blank");
   else ElMessage.info("No help file for this rule.");
 }
+// 결과 복사 : 문서 첨부용. 화면의 결과표(Pass 포함, 화면 순서)를 색이 들어간 표로 복사한다.
+//   Word·Excel·Outlook 에는 표(text/html)로, 메모장에는 탭으로 나뉜 글(text/plain)로 붙는다.
+const KIND_COLOR: any = {
+  error: ["#ff4d4d", "#ffffff"], check: ["#87cefa", "#111111"], warning: ["#ffe14d", "#111111"],
+  skip: ["#bdbdbd", "#111111"], pass: ["#5fd35f", "#111111"],
+};
+function esc(s: any) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
 function copyResults() {
-  const lines = ["WDRC " + info.version + " · " + runName.value];
-  for (const r of sortedResults.value) {
-    if (r.kind === "pass") continue;
-    lines.push(r.rule + "\t" + r.result + "\t" + r.desc);
-    for (const e of r.explain.slice(1)) lines.push("\t- " + e);
+  const rows = sortedResults.value;
+  const c = count.value;
+  const title = "WDRC " + info.version + " · " + runName.value + (runAt.value ? " · 실행 " + runAt.value : "");
+  const summary = [["Error", c.error], ["CHECK", c.check], ["Warning", c.warning], ["NOT CHECKED", c.skip], ["Pass", c.pass]]
+    .filter((x: any) => x[1]).map((x: any) => x[0] + " " + x[1]).join(" · ");
+  const font = "font-family:'맑은 고딕','Malgun Gothic',sans-serif;font-size:10pt;";
+  const cell = "border:1px solid #999999;padding:2px 8px;";
+  // 제목·요약도 표의 윗줄로 넣어 "표 하나"로 복사 (2026-12-11: 따로 넣으면 PowerPoint 가 글상자를 표 위에 겹쳐 놓음)
+  let html = '<table style="border-collapse:collapse;' + font + '" cellspacing="0">';
+  html += '<tr><td colspan="3" style="' + cell + font + 'font-size:12pt;font-weight:bold;" bgcolor="#ffffff">' + esc(title) + "</td></tr>";
+  html += '<tr><td colspan="3" style="' + cell + font + 'font-size:12pt;font-weight:bold;" bgcolor="#ffffff">' + esc(summary) + "</td></tr>";
+  html += "<tr>";
+  for (const h of ["Rule", "Result", "Description"]) html += '<th style="' + cell + 'background:#f0f2f5;" bgcolor="#f0f2f5">' + h + "</th>";
+  html += "</tr>";
+  for (const r of rows) {
+    const [bg, fg] = KIND_COLOR[r.kind] || ["#ffffff", "#111111"];
+    html += "<tr>"
+      + '<td style="' + cell + 'text-align:center;">' + esc(r.rule) + "</td>"
+      + '<td style="' + cell + "text-align:center;font-weight:bold;background:" + bg + ";color:" + fg + ';" bgcolor="' + bg + '">' + esc(r.result) + "</td>"
+      + '<td style="' + cell + '">' + esc(r.desc) + "</td></tr>";
   }
-  lines.push("Pass " + count.value.pass + "건");
-  const text = lines.join("\n");
-  // 사내 주소(http)에서는 navigator.clipboard 를 쓸 수 없어서 예전 방식으로 복사한다
+  html += "</table>";
+  const text = [title, summary, "Rule\tResult\tDescription", ...rows.map((r: any) => r.rule + "\t" + r.result + "\t" + r.desc)].join("\n");
+
+  // 사내 주소(http)에서는 navigator.clipboard 를 쓸 수 없어서 예전 방식(execCommand)으로 복사하되,
+  // copy 이벤트에서 표(html)와 글(text)을 함께 넣는다
+  const onCopy = (e: ClipboardEvent) => {
+    if (!e.clipboardData) return;
+    e.clipboardData.setData("text/html", html);
+    e.clipboardData.setData("text/plain", text);
+    e.preventDefault();
+  };
   const ta = document.createElement("textarea");
   ta.value = text;
   ta.style.position = "fixed";
   ta.style.left = "-9999px";
   document.body.appendChild(ta);
   ta.select();
-  const ok = document.execCommand("copy");
-  document.body.removeChild(ta);
-  if (ok) ElMessage.success("결과를 복사했습니다. (Ctrl+V 로 붙여넣기)");
+  document.addEventListener("copy", onCopy);
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } finally {
+    document.removeEventListener("copy", onCopy);
+    document.body.removeChild(ta);
+  }
+  if (ok) ElMessage.success("결과 표를 복사했습니다. 문서에 Ctrl+V 로 붙여 넣으세요.");
   else ElMessage.error("복사하지 못했습니다.");
+}
+
+// 결과표에서 규칙 줄을 누르면 Error Output 에서 그 규칙 부분으로 이동하고 강조한다
+function onRowClick(row: any) {
+  if (!row || !row.rule) return;
+  const rule = row.rule;
+  const hits: number[] = [];
+  let inBlock = false;
+  st.logs.forEach((l: any, i: number) => {
+    const t = String(l.text || "").trim();
+    if (t.startsWith(rule) && !/[0-9A-Za-z]/.test(t.charAt(rule.length))) {
+      hits.push(i);
+      inBlock = true;
+    } else if (inBlock && l.indent) {
+      hits.push(i);   // 규칙 줄 아래의 "- 규칙 : …", "- 위반 위치 …" 줄
+    } else {
+      inBlock = false;
+    }
+  });
+  logRule.value = hits.length ? rule : "";
+  logHits.value = hits;
+  if (!hits.length) {
+    ElMessage.info(rule + " 은(는) Error Output 에 나온 내용이 없습니다.");
+    return;
+  }
+  logVisible.value = true;
+  nextTick(() => {
+    const box = logBox.value;
+    const el = box && (box.children[hits[0]] as HTMLElement);
+    if (box && el) box.scrollTop = Math.max(0, el.offsetTop - 8);
+  });
 }
 
 // ---- 도면 뷰어 ----------------------------------------------------------
@@ -873,6 +969,7 @@ onMounted(async () => {
     if (saved && saved.job) {
       job.value = saved.job;
       runName.value = saved.name || "";
+      runAt.value = saved.at || "";
       startPolling();
     }
   } catch (e) {
@@ -929,6 +1026,7 @@ onBeforeUnmount(() => {
 .drc-right {
   flex: 1;
   min-width: 0;
+  container-type: inline-size;
 }
 .drc-drop {
   padding: 6px 0;
@@ -1048,15 +1146,14 @@ onBeforeUnmount(() => {
 .drc-explain-title {
   font-weight: 700;
 }
-.drc-log-head {
-  margin-top: 14px;
-}
 .drc-log {
+  position: relative;
+  flex: 1;
+  min-height: 0;
   margin-top: 6px;
   border: 1px solid #e4e7ed;
   border-radius: 6px;
   padding: 8px 10px;
-  height: 220px;
   overflow: auto;
   font-size: 13px;
   line-height: 1.55;
@@ -1176,6 +1273,39 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
+/* 결과표 | Error Output 나란히. 결과 영역이 좁으면(1150px 미만) 위아래로, Error Output 이 위.
+   (@container 는 scoped 에서 처리가 불확실해 전역에 둔다. 이름은 모두 drc- 로 시작) */
+.drc-split {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+  gap: 12px;
+  height: max(440px, calc(100vh - 300px));
+}
+.drc-split.drc-split-nolog {
+  grid-template-columns: minmax(0, 1fr);
+}
+.drc-pane {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.drc-log .drc-log-hit {
+  background: #fff1b8;
+}
+@container (max-width: 1150px) {
+  .drc-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 260px 520px;
+    height: auto;
+  }
+  .drc-split.drc-split-nolog {
+    grid-template-rows: 520px;
+  }
+  .drc-pane-log {
+    order: -1;
+  }
+}
 /* 결과표 줄 색 (el-table 줄에는 scoped 가 닿지 않아 전역으로 둔다) */
 .drc-table .drc-row-error > td.el-table__cell {
   background: #fff3f3;
