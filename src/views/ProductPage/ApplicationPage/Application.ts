@@ -492,6 +492,28 @@ export function loadForm(applicationForm: any) {
   const savedForm = localStorage.getItem("pdtRequestForm");
   if (savedForm) {
     applicationForm.value = JSON.parse(savedForm);
+    // 임시저장된 Band 가 지금 목록에 없으면(예: n116 → n116(Hblock) 이름 변경) 비움 (2026-12-14)
+    const f = applicationForm.value;
+    const dict = ["NR(DFT-s-OFDM)", "NR(CP-OFDM)"].includes(f?.signalType)
+      ? bandInformationDict.NR
+      : f?.signalType === "LTE" ? bandInformationDict.LTE : null;
+    if (dict && f.band && !dict[f.band]) {
+      f.band = "";
+      f.duplexMode = "";
+    }
+    // 다시 열었을 때 Band·Bandwidth 목록이 비어 고를 수 없던 문제: 저장된 값 기준으로 목록 채움
+    bandList.value = dict ? Object.keys(dict) : [];
+    if (f?.band) {
+      if (f.testType === "Aging") {
+        bandwidthList.value = f.duplexMode === "TDD" ? ["5Mhz"] : ["1.4Mhz"];
+      } else if (f.testType === "AMR") {
+        bandwidthList.value = ["5Mhz", "20Mhz"];
+      } else if (["Life", "Max Fuse", "Step", "SMARTERMICRO FUSE", "Degrade"].includes(f.testType)) {
+        bandwidthList.value = ["1.4Mhz", "5Mhz", "10Mhz", "20Mhz"];
+      } else {
+        bandwidthList.value = ["None"];
+      }
+    }
   }
 }
 
@@ -547,14 +569,10 @@ export function watchBand(applicationForm: any, applicationFormBoolean: any) {
 
       if (newVal !== "") {
         if (["NR(DFT-s-OFDM)", "NR(CP-OFDM)", "LTE"].includes(applicationForm.value.signalType)) {
-          if (applicationForm.value.signalType === "NR(DFT-s-OFDM)" || applicationForm.value.signalType === "NR(CP-OFDM)") {
-            // bandList.value = Object.keys(bandInformationDict.NR);
-            applicationForm.value.duplexMode =
-              bandInformationDict.NR[applicationForm.value.band]["duplexMode"];
-          } else {
-            applicationForm.value.duplexMode =
-              bandInformationDict.LTE[applicationForm.value.band]["duplexMode"];
-          }
+          const isNR = applicationForm.value.signalType === "NR(DFT-s-OFDM)" || applicationForm.value.signalType === "NR(CP-OFDM)";
+          const info = (isNR ? bandInformationDict.NR : bandInformationDict.LTE)[applicationForm.value.band];
+          // 목록에 없는 Band 면 오류 대신 건너뜀 (2026-12-14)
+          if (info) applicationForm.value.duplexMode = info["duplexMode"];
         }
       }
       if (
@@ -803,6 +821,9 @@ function findFrequacy(applicationForm: any) {
       } else {
         bandInfo = bandInformationDict.NR[applicationForm.value.band];
       }
+      // 목록에 없는 Band(예: 이름이 바뀐 Band 가 임시저장에 남은 경우)면 계산하지 않음.
+      // 여기서 오류가 나면 수량을 골라도 SPL 표가 안 나옴 (2026-12-14)
+      if (!bandInfo) return 0;
 
       let linkList = [];
       if (applicationForm.value.link === "Up Link") {

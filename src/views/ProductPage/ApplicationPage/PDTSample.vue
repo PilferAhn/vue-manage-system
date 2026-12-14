@@ -8,7 +8,7 @@
       <el-table-column
         prop="sampleNumber"
         label="Sample Number"
-        width="150"
+        width="120"
       >
         <template #default="{ row, $index }">
           <el-input v-model="row.sampleNumber"></el-input>
@@ -17,7 +17,7 @@
       <el-table-column
         prop="defaultFreq"
         label="System (A)"
-        width="120"
+        width="100"
       >
         <template #default="{ row, $index }">
           <el-input
@@ -30,7 +30,7 @@
       <el-table-column
         prop="offset"
         label="ΔFreq (B)"
-        width="120"
+        width="90"
       >
         <template #default="{ row, $index }">
           <el-input
@@ -40,12 +40,12 @@
           />
         </template>
       </el-table-column>
-      <el-table-column label="Input Freq (A + B)" width="160">
+      <el-table-column label="Input Freq (A + B)" width="140">
         <template #default="{ row, $index }">
           <span> {{ Number(row.defaultFreq) + Number(row.offset) }} </span>
         </template>
       </el-table-column>
-      <el-table-column label="수정" width="80">
+      <el-table-column label="수정" width="60">
         <template #default="{ row, $index }">
           <el-switch
             v-model="row.useDefaultFreq"
@@ -54,7 +54,7 @@
           ></el-switch>
         </template>
       </el-table-column>
-      <el-table-column label="Port" width="120">
+      <el-table-column label="Port" width="100">
         <template #default="{ row, $index }">
           <el-input
             v-model="row.sOutput"
@@ -68,7 +68,7 @@
           />
         </template>
       </el-table-column>
-      <el-table-column label="SPL SnP 파일" width="150">
+      <el-table-column label="SPL SnP 파일" width="110">
         <template #default="{ row, $index }">
           <el-button
             size="default"
@@ -76,17 +76,19 @@
             @click="handleFileSelect(row)"
             :disabled="!isPortReady(row)"
             >파일 선택</el-button>
-          <span v-if="!isPortReady(row)" style="margin-left:8px;color:#999">
+          <div v-if="!isPortReady(row)" class="port-hint">
             Port를 입력해주세요.
-          </span>
-        
+          </div>
         </template>
       </el-table-column>
-      <el-table-column
-        label="SnP 파일명"
-        prop="sParaFileName"
-        class="seventy-percent-width"
-      >
+      <!-- 파일명이 길어도 한 글자씩 세로로 쌓이지 않게 넓은 칸 + 작은 글씨로 표시 (2026-12-14) -->
+      <el-table-column label="SnP 파일명" prop="sParaFileName" min-width="300">
+        <template #default="{ row }">
+          <span v-if="row.sParaFileName" class="file-name" :title="row.sParaFileName">
+            {{ row.sParaFileName }}
+          </span>
+          <span v-else class="file-empty">-</span>
+        </template>
       </el-table-column>
     </el-table>
   </div>
@@ -142,9 +144,28 @@ const tableRowClassName = ({ row }: { row: SampleInformation }) => {
 
 <style scoped>
 .container {
-  width: 1200px;
+  width: 100%;
+  max-width: 1200px;
   margin: 0 auto; /* Center the container */
   margin-bottom: 10px;
+}
+
+.file-name {
+  font-size: 12px;
+  line-height: 1.4;
+  word-break: break-all;
+  color: #303133;
+}
+
+.file-empty {
+  color: #c0c4cc;
+}
+
+.port-hint {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #999;
 }
 
 .el-table {

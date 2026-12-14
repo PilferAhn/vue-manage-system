@@ -1011,7 +1011,7 @@ export const bandInformationDict: BandInformationDict = {
       ],
     },
     // H block (2026-12-14 추가)
-    n116: {
+    "n116(Hblock)": {
       duplexMode: "FDD",
       uplinkMhz: ["1915", "1920"],
       downlinkMhz: ["1995", "2000"],
