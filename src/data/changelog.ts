@@ -23,6 +23,7 @@ export const CHANGELOG: ChangeLogEntry[] = [
       { area: "공통", text: "(12/11) 2시간 동안 사용하지 않으면 자동 로그아웃 (1분 전 안내, [계속 사용]으로 연장). Fab Card 작성 현황 화면은 제외 (사용자 요청)" },
       { area: "FAB", text: "(12/11) Fab Card 작성 현황: 마우스를 올려도 줄 색(파랑/주황/빨강) 유지 (사용자 요청)" },
       { area: "투입계획서", text: "(12/11) 전차수 비교 [복사하기]: PowerPoint 에 붙여넣으면 제목·표가 겹치던 문제 → 전체를 표 하나로 복사" },
+      { area: "PDT 의뢰서", text: "(12/14) NR Band 에 n116(H block) 추가: FDD, Uplink 1915~1920 / Downlink 1995~2000 MHz (사용자 요청)" },
       { area: "메일", text: "TEG 완료 메일, FAB Probe 완료 메일의 글씨를 크고 보기 좋게 변경 (사용자 요청)" },
       { area: "일본어(WJC)", text: "CSP 조립의뢰서의 필수 항목 경고, Product Size 추정 팝업, 불러오기 창을 WJC 소속 사용자에게 일본어로 표시 (원어민 검수 전)" },
       { area: "CSP 조립의뢰서", text: "의뢰날짜: 열 때마다 오늘로 바뀌던 것을 처음 의뢰한 날짜가 유지되도록 변경 (새 의뢰서만 오늘 날짜) (사용자 요청)" },

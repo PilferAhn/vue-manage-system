@@ -1010,6 +1010,13 @@ export const bandInformationDict: BandInformationDict = {
         "50[B 1]",
       ],
     },
+    // H block (2026-12-14 추가)
+    n116: {
+      duplexMode: "FDD",
+      uplinkMhz: ["1915", "1920"],
+      downlinkMhz: ["1995", "2000"],
+      channelBandwidthsMhz: ["5"],
+    },
     n254: {
       duplexMode: "FDD",
       uplinkMhz: ["1610", "1626.5"],
