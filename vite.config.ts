@@ -95,7 +95,8 @@ export default defineConfig({
 			"/ordersheet": "http://10.29.11.57:40000",
 			"/idt_probe": "http://10.29.11.57:40000",
 			"/web_permission": "http://10.29.11.57:40000",
-			"/drc_api": "http://127.0.0.1:40020"
+			"/drc_api": "http://127.0.0.1:40020",
+			"/w25_api": "http://127.0.0.1:40030"
 		},
 	}
 }

@@ -442,6 +442,16 @@ const routes: RouteRecordRaw[] = [
         component: () =>
           import(/* webpackChunkName: "table" */ "../views/Drc/DrcCheck.vue"),
       },
+      {
+        path: "/tools/wifem25dy",
+        name: "Wifem25dy",
+        meta: {
+          title: "25dy 생성기",
+          permiss: "11",
+        },
+        component: () =>
+          import(/* webpackChunkName: "table" */ "../views/Wifem25dy/Wifem25dy.vue"),
+      },
     
       {
         path: "/calculator/rf-limit",

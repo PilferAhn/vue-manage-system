@@ -162,6 +162,11 @@ export const menuItems: SidebarItem[] = [
         index: "/tools/drc",
         title: "DRC(개발중)",
         permiss: "11",
+      },
+      {
+        index: "/tools/wifem25dy",
+        title: "25dy 생성기",
+        permiss: "11",
       }
       // {
       //   index: "/calculator/rf-limit",
