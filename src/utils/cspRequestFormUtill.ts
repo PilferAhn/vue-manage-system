@@ -164,6 +164,19 @@ export async function handleSubmitForm(formdata: ApplicationData, imagesFB1: Fil
 }
 
 
+// 2026-12-26: 서버가 알려 준 실패 이유를 꺼냄 (없으면 기본 문구)
+export async function getServerErrorMessage(error: any, fallback: string): Promise<string> {
+  let data = error?.response?.data;
+  if (data instanceof Blob) {
+    try {
+      data = JSON.parse(await data.text());
+    } catch {
+      data = null;
+    }
+  }
+  return typeof data?.detail === "string" ? data.detail : fallback;
+}
+
 export async function handleSubmitTempForm(formdata: ApplicationData, imagesFB1: File[], imagesFB2: File[], imagesFB3: File[], imagesFB4: File[], imagesMK1: File[], imagesEV1: File[], imagesSS1: File[],
   imagesWMA1: File[], imagesPMAP1: File[], imagesWMAP1: File[], imagesPAK1: File[], imagesJIG1: File[], deleteImage: { url: string; file_index: string; cell_name: string }[]) {
   const formDataToSend = new FormData();
@@ -224,7 +237,8 @@ export async function handleSubmitTempForm(formdata: ApplicationData, imagesFB1:
     alert("saved")
   } catch (error) {
     console.error("There was an error with the submission", error);
-    alert("x")
+    alert(await getServerErrorMessage(error,
+      "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.\n保存できませんでした。しばらくしてからもう一度お試しください。"))
     throw error;
   }
 }

@@ -1194,7 +1194,7 @@ import inputText from "../../Common/InputText.vue";
 import type {
   ApplicationData,
 } from "../../../interface/cspRequestFormInterface";
-import { handleGetDataByModelCode, dataValidation, handleSubmitForm, getColumnData, handleSubmitTempForm, getLotNo } from '../../../utils/cspRequestFormUtill'
+import { handleGetDataByModelCode, dataValidation, handleSubmitForm, getColumnData, handleSubmitTempForm, getLotNo, getServerErrorMessage } from '../../../utils/cspRequestFormUtill'
 
 import { cspRequestRules } from "./CspRequestRules";
 import { convertKeysToCamelCase } from "../../../utils/key-converter";
@@ -1676,6 +1676,47 @@ function alertSinEmpty(action: string): boolean {
   return true;
 }
 
+// 2026-12-26: 저장이 끝나면 보낸 그림을 '새로 올릴 목록'에서 빼고 서버에 저장된 목록으로 바꿈.
+// (이전에는 목록에 남아 있어서 다시 저장할 때마다 같은 그림이 쌓였음)
+let isSavingForm = false;
+async function saveFormOnce() {
+  if (isSavingForm) return; // 저장 중에 또 누른 경우
+  isSavingForm = true;
+  try {
+    const pendingLists: any[] = [imagesetFB1, imagesetFB2, imagesetFB3, imagesetFB4, imagesetMK1, imagesetEV1,
+      filesetSS1, filesetMWA1, filesetPMAP1, filesetWMAP1, imagesetJIG1];
+    const sentFiles = new Set(pendingLists.flatMap(list => [...list.value]));
+    const sentDeletes = new Set<any>(deleteImage.value);
+
+    await handleSubmitTempForm(formData, imagesetFB1.value, imagesetFB2.value, imagesetFB3.value, imagesetFB4.value, imagesetMK1.value, imagesetEV1.value,
+      filesetSS1.value, filesetMWA1.value, filesetPMAP1.value, filesetWMAP1.value, imagesetPAK1.value, imagesetJIG1.value, deleteImage.value);
+
+    try {
+      const saved = await handleGetDataByModelCode(formData.default_modelName);
+      if (!Array.isArray(saved?.image_List)) return;
+      pendingLists.forEach(list => { list.value = list.value.filter((f: File) => !sentFiles.has(f)); });
+      deleteImage.value = deleteImage.value.filter(item => !sentDeletes.has(item));
+
+      // 저장하는 사이에 지운 그림은 다시 나타나지 않게 함
+      const isDeleted = (item: any) => deleteImage.value.some(
+        d => d.cell_name === item.cell_name && String(d.file_index) === String(item.file_index));
+      const existingLists: [any, string[]][] = [
+        [existingFB1, ['FB1']], [existingFB2, ['FB2']], [existingFB3, ['FB3']], [existingFB4, ['FB4']],
+        [existingMK1, ['MK1']], [existingEV1, ['EV1']], [existingMWA1, ['WMA1', 'MWA1']], [existingSS1, ['SS1']],
+        [existingJIG1, ['JIG1']], [existingPMAP1, ['PMAP1']], [existingWMAP1, ['WMAP1']],
+      ];
+      existingLists.forEach(([list, cells]) => {
+        list.value = saved.image_List.filter((item: any) => cells.includes(item.cell_name) && !isDeleted(item));
+      });
+    } catch (err) {
+      // 저장은 이미 됐음. 목록을 못 바꿔도 같은 그림은 서버가 한 번만 저장함
+      console.error("image list refresh failed", err);
+    }
+  } finally {
+    isSavingForm = false;
+  }
+}
+
 function handleSubmitButtton() {
   if (formData.default_modelName === '') {
     alert('저장할 기종명이 존재하지 않습니다.')
@@ -1685,8 +1726,7 @@ function handleSubmitButtton() {
   mappingTemp()
   console.log("saving..")
   formData.form_status = "완료"
-  handleSubmitTempForm(formData, imagesetFB1.value, imagesetFB2.value, imagesetFB3.value, imagesetFB4.value, imagesetMK1.value, imagesetEV1.value,
-    filesetSS1.value, filesetMWA1.value, filesetPMAP1.value, filesetWMAP1.value, imagesetPAK1.value, imagesetJIG1.value, deleteImage.value);
+  saveFormOnce();
 }
 
 function handleTempSave() {
@@ -1701,8 +1741,7 @@ function handleTempSave() {
 
   formData.form_status = "임시저장"
   console.log(formData)
-  handleSubmitTempForm(formData, imagesetFB1.value, imagesetFB2.value, imagesetFB3.value, imagesetFB4.value, imagesetMK1.value, imagesetEV1.value,
-    filesetSS1.value, filesetMWA1.value, filesetPMAP1.value, filesetWMAP1.value, imagesetPAK1.value, imagesetJIG1.value, deleteImage.value);
+  saveFormOnce();
 }
 
 function mappingTemp() {
@@ -2189,7 +2228,12 @@ const searchMarking = async () => {
     }
 
     existingMK1.value.push(item);
-  } catch (err) { console.error(err); throw err; }
+  } catch (err) {
+    console.error(err);
+    // 2026-12-26: 마킹 코드가 없는 기종 등 실패 이유를 알려 줌 (이전에는 아무 표시가 없었음)
+    alert(await getServerErrorMessage(err, L('마킹을 만들지 못했습니다.', 'マーキングを作成できませんでした。')));
+    throw err;
+  }
 
 };
 

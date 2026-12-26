@@ -189,6 +189,7 @@
 
 <script>
 import axios from 'axios';
+import { getServerErrorMessage } from "../../../utils/cspRequestFormUtill";
 export default {
     data() {
         return {
@@ -259,7 +260,12 @@ export default {
                 link.download = "marking.jpg";
                 link.click();
                 window.URL.revokeObjectURL(url);
-            } catch (err) { console.error(err); throw err; }
+            } catch (err) {
+                console.error(err);
+                // 2026-12-26: 실패 이유를 알려 줌
+                alert(await getServerErrorMessage(err, "마킹을 만들지 못했습니다.\nマーキングを作成できませんでした。"));
+                throw err;
+            }
         },
         handleZipUpload(event) {
             const file = event.target.files[0];
