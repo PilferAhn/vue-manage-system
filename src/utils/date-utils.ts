@@ -11,7 +11,8 @@ export function getCurrentWeekNumber(targetDate?: Date): number {
   // 그 해 1월 1일(해당 ISO week-year의 시작점)
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
   const diffDays = Math.floor((d.getTime() - yearStart.getTime()) / 86400000);
-  const weekNo = Math.floor((diffDays + 1) / 7) + 1;
+  // (2026-12-22) 예전 식 floor((diffDays+1)/7)+1 은 1/1 이 금요일인 해(2027 등)에 1 크게 나와 서버(ISO)와 어긋났음
+  const weekNo = Math.ceil((diffDays + 1) / 7);
   return weekNo;
   // const now = new Date();
   // const startOfYear = new Date(now.getFullYear(), 0, 1);
@@ -22,6 +23,15 @@ export function getCurrentWeekNumber(targetDate?: Date): number {
   // const dayOfWeekAdjustment = (startOfYear.getDay() + 6) % 7;
 
   // return Math.ceil((pastDaysOfYear + dayOfWeekAdjustment) / 7);
+}
+
+/** ISO 주차의 연도 (그 주의 목요일이 속한 해). 서버 week_year(작성일 isocalendar 연도)와 같은 기준. 예: 2026-12-29 → 2026 (53주) */
+export function getIsoWeekYear(targetDate?: Date): number {
+  const date = targetDate ? new Date(targetDate) : new Date();
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  return d.getUTCFullYear();
 }
 
 export function getWeekYearFromWantedFabStart(dateInput: Date | string): number {

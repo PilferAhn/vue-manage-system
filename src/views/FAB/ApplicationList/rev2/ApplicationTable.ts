@@ -91,9 +91,8 @@ export async function getFabAppForReview(
 
   try {
     // getApplicationList를 호출하고 결과를 기다림
-    const year = new Date().getFullYear();
-    const wanted_fab_start_date_start = `${weekYear}-01-01T00:00:00`;
-    const wanted_fab_start_date_end   = `${weekYear + 1}-01-01T00:00:00`;
+    // (2026-12-22) 투입일 범위(weekYear 1/1 ~ 다음 해 1/1) 조건 제거:
+    //  연말 작성분의 1월 투입 의뢰서가 빠졌음. 작성 주차(week_year + week_number)만으로 찾음
     let para = {
       users: true,
       wafer: true,
@@ -102,8 +101,6 @@ export async function getFabAppForReview(
       idt_layers: true,
       week_numbers: weekNumber,
       week_year: weekYear,
-      wanted_fab_start_date_start,
-      wanted_fab_start_date_end,
       order_by: "created_date",
     };
     // 전체 조회 권한: 권한관리 > fab.review.manage

@@ -31,7 +31,9 @@
 </template>
 <script lang="ts" setup>
 import { ref, reactive } from "vue";
-import { getCurrentWeekNumber, getWeekYearFromWantedFabStart } from "../../../../utils/date-utils";
+// (2026-12-22) 연도를 ISO 주차 연도로 통일 (서버 week_year 와 같은 기준, 12-28~01-03 = 2026년 53주)
+//  예전에는 getWeekYearFromWantedFabStart(1/1 이 낀 주는 다음 해) 를 써서 연말에 서버와 연도가 어긋났음
+import { getCurrentWeekNumber, getIsoWeekYear as getWeekYearFromWantedFabStart } from "../../../../utils/date-utils";
 import ApplicationsByWeek from "./ApplicationTable.vue";
 import { FabRequest } from "../../../../interface/fab-application-rev2";
 
