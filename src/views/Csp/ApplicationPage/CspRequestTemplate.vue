@@ -1,6 +1,6 @@
 <template>
   <!-- <div v-if="username === '이정민'"> -->
-  <el-form :model="applicationData" :rules="rules" label-position="top" label-width="100px" ref="applicationForm">
+  <el-form :model="applicationData" :rules="rules" label-position="top" label-width="100px" ref="applicationForm" @submit.prevent>
 
     <!-- renderKey: 불러오기 후 표를 다시 그려 글 칸(contenteditable)에 불러온 값이 바로 보이게 함 (2026-12-09) -->
     <div class="container" v-if="!loading" :key="renderKey">
