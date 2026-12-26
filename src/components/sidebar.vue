@@ -6,11 +6,15 @@
     @mouseenter="onPeekEnter"
     @mouseleave="onPeekLeave"
   >
+    <!-- 2026-12-15: 자동 펼침 화면에서는 접힌 메뉴의 작은 팝업(0.3초)이 펼침(0.5초) 전에 떴다 사라지던 것을 막음.
+         key: 접힘/펼침이 바뀔 때 메뉴를 새로 그려 남아 있던 팝업 타이머를 정리 -->
     <el-menu
+      :key="menuCollapsed ? 'menu-collapsed' : 'menu-open'"
       class="sidebar-el-menu"
       :default-active="onRoutes"
-      :collapse="sidebar.collapse && !isPeeking"
+      :collapse="menuCollapsed"
       :collapse-transition="false"
+      :show-timeout="menuCollapsed && peekEnabled ? 600000 : 300"
       background-color="#324157"
       text-color="#bfcbd9"
       active-text-color="#20a0ff"
@@ -188,6 +192,9 @@ function togglePin() {
 // 마우스 자동 펼침 (접힌 상태에서만). 스쳐 지나갈 때 펼쳐지지 않도록 잠깐 머물러야 펼치고,
 // 메뉴 밖으로 잠깐 벗어났다 돌아와도 닫히지 않도록 약간 늦게 닫는다.
 const isPeeking = ref(false);
+const menuCollapsed = computed(() => sidebar.collapse && !isPeeking.value);
+// 의뢰서 작성/수정 화면(meta.noSidebarPeek)은 자동 펼침 없음 → 그곳에서는 접힌 메뉴 팝업을 그대로 씀
+const peekEnabled = computed(() => !route.meta?.noSidebarPeek);
 let peekTimer: ReturnType<typeof setTimeout> | undefined;
 // 자동 펼침 대기 시간 (2026-11-23 사용자 요청: 너무 빠름 → 0.15초에서 0.5초로)
 const PEEK_OPEN_DELAY = 500; // 메뉴 위에 이만큼 머물러야 펼침 (ms)
@@ -226,6 +233,16 @@ onBeforeUnmount(() => clearTimeout(peekTimer));
 .sidebar--peek {
   z-index: 1000;
   box-shadow: 4px 0 12px rgba(0, 0, 0, 0.25);
+  /* 2026-12-15: 한 번에 튀어나오지 않고 0.15초 동안 옆으로 펼쳐지듯 보이게 (배치는 바로 끝나 글자 줄바꿈 흔들림 없음) */
+  animation: sidebar-peek-in 0.15s ease-out;
+}
+@keyframes sidebar-peek-in {
+  from {
+    clip-path: inset(0 calc(100% - 64px) 0 0);
+  }
+  to {
+    clip-path: inset(0 -20px 0 0); /* 오른쪽 그림자까지 보이게 */
+  }
 }
 .sidebar::-webkit-scrollbar {
   width: 0;

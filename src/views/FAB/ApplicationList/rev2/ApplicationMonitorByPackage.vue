@@ -272,30 +272,27 @@ export default {};
       <el-table-column
         :label="tt('출하 현위치(투입시간)')"
         :align="'center'"
-        width="230"
+        width="260"
       >
+        <!-- 2026-12-16: lot 하나를 한 줄로 (두 줄로 꺾이면 옆 열과 줄이 어긋남). 넘치면 … 이고 마우스를 대면 전체 표시 -->
         <template #default="scope">
-          <span 
+          <div
             v-for="(item, index) in scope.row.lotStatus"
-
             :key="index"
+            class="lot-line one-line"
             :style="
               testFabOutAlarm(item.operation.operationId, item.moveinDate)
                 ? 'color: red;'
                 : ''
             "
+            :title="item['fabOutHistory'] !== null ? item['operation']['name'] + ' ' + formatDateTime(item.moveinDate) : ''"
           >
-          <span
-              v-if="item['fabOutHistory'] !== null"
-            >
-            {{ item["operation"]["name"] }}
-            {{ formatDateTime(item.moveinDate) }}
-            <!-- {{ item.operation.operationId }} -->
-            
-          </span>
-          <span v-else> -- </span>
-            <br />
-          </span>
+            <span v-if="item['fabOutHistory'] !== null">
+              {{ item["operation"]["name"] }}
+              {{ formatDateTime(item.moveinDate) }}
+            </span>
+            <span v-else> -- </span>
+          </div>
         </template>
       </el-table-column>
       <!-- <el-table-column
@@ -375,6 +372,7 @@ export default {};
         </template>
       </el-table-column>
 
+      <!-- 2026-12-16: WHC 현위치 칸들 - lot 하나를 한 줄로 (두 줄로 꺾이면 옆 열과 줄이 어긋남). 넘치면 … 이고 마우스를 대면 전체 표시 -->
       <el-table-column
         :label="tt('WHC 현위치(투입시간)')"
         :align="'center'"
@@ -383,96 +381,26 @@ export default {};
       >
         <el-table-column :label="tt('플립본딩')" width="450" :align="'center'">
           <template #default="scope">
-            <span v-for="(item, index) in scope.row.lotStatus" :key="index">
-              <span v-if="item['hanoiCsp'] !== null">
-                {{ item["hanoiCsp"]["operation"]["name"] }}
-                {{ formatDateTime(item["hanoiCsp"]["moveinDate"]) }}
-                {{ item["hanoiCsp"]["lotId"] }}
-              </span>
-              <span v-else>--</span>
-              <br />
-            </span>
+            <div v-for="(item, index) in scope.row.lotStatus" :key="index"
+              class="lot-line one-line" :title="whcText(item['hanoiCsp'])">{{ whcText(item["hanoiCsp"]) }}</div>
           </template>
         </el-table-column>
         <el-table-column label="Package" width="400" :align="'center'">
           <template #default="scope">
-            <span v-for="(item, index) in scope.row.lotStatus" :key="index">
-              <span
-                v-if="
-                  item['hanoiCsp'] !== null &&
-                  item['hanoiCsp']['child'] !== null
-                "
-              >
-                {{ item["hanoiCsp"]["child"]["operation"]["name"] }}
-                {{ formatDateTime(item["hanoiCsp"]["child"]["moveinDate"]) }}
-                {{ item["hanoiCsp"]["child"]["lotId"] }}
-              </span>
-              <span v-else>--</span>
-              <br />
-            </span>
+            <div v-for="(item, index) in scope.row.lotStatus" :key="index"
+              class="lot-line one-line" :title="whcText(item['hanoiCsp'], 1)">{{ whcText(item["hanoiCsp"], 1) }}</div>
           </template>
         </el-table-column>
-
         <el-table-column label="Assy" width="400" :align="'center'">
           <template #default="scope">
-            <span v-for="(item, index) in scope.row.lotStatus" :key="index">
-              <span
-                v-if="
-                  item['hanoiCsp'] !== null &&
-                  item['hanoiCsp']['child'] !== null &&
-                  item['hanoiCsp']['child']['child'] !== null
-                "
-              >
-                {{ item["hanoiCsp"]["child"]["child"]["operation"]["name"] }}
-                {{
-                  formatDateTime(
-                    item["hanoiCsp"]["child"]["child"]["moveinDate"]
-                  )
-                }}
-                {{ item["hanoiCsp"]["child"]["child"]["lotId"] }}
-              </span>
-              <span v-else>--</span>
-              <br />
-            </span>
+            <div v-for="(item, index) in scope.row.lotStatus" :key="index"
+              class="lot-line one-line" :title="whcText(item['hanoiCsp'], 2)">{{ whcText(item["hanoiCsp"], 2) }}</div>
           </template>
         </el-table-column>
         <el-table-column :label="tt('최종출하')" width="400" :align="'center'">
           <template #default="scope">
-            <span v-for="(item, index) in scope.row.lotStatus" :key="index">
-              <span
-                v-if="
-                  item['hanoiCsp'] !== null &&
-                  item['hanoiCsp']['child'] !== null &&
-                  item['hanoiCsp']['child']['child'] !== null &&
-                  item['hanoiCsp']['child']['child']['child'] !== null &&
-                  item['hanoiCsp']['child']['child']['child']['child'] !==
-                    null &&
-                  item['hanoiCsp']['child']['child']['child']['child'][
-                    'child'
-                  ] !== null
-                "
-              >
-                {{
-                  item["hanoiCsp"]["child"]["child"]["child"]["child"]["child"][
-                    "operation"
-                  ]["name"]
-                }}
-                {{
-                  formatDateTime(
-                    item["hanoiCsp"]["child"]["child"]["child"]["child"][
-                      "child"
-                    ]["moveinDate"]
-                  )
-                }}
-                {{
-                  item["hanoiCsp"]["child"]["child"]["child"]["child"]["child"][
-                    "lotId"
-                  ]
-                }}
-              </span>
-              <span v-else>--</span>
-              <br />
-            </span>
+            <div v-for="(item, index) in scope.row.lotStatus" :key="index"
+              class="lot-line one-line" :title="whcText(item['hanoiCsp'], 5)">{{ whcText(item["hanoiCsp"], 5) }}</div>
           </template>
         </el-table-column>
       </el-table-column>
@@ -483,17 +411,11 @@ export default {};
         width="1500"
         v-if="props.isWlp"
       >
-        <el-table-column :label="tt('현재 공정')" width="450" :align="'center'">
+        <!-- 폭 450 → 560: "타 SITE에서 출하된 제품을 받아 두는 공정 + 시간 + lot" 이 한 줄에 들어가게 -->
+        <el-table-column :label="tt('현재 공정')" width="560" :align="'center'">
           <template #default="scope">
-            <span v-for="(item, index) in scope.row.lotStatus" :key="index">
-              <span v-if="item['hanoiWlp'] !== null">
-                {{ item["hanoiWlp"]["operation"]["name"] }}
-                {{ formatDateTime(item["hanoiWlp"]["moveinDate"]) }}
-                {{ item["hanoiWlp"]["lotId"] }}
-              </span>
-              <span v-else>--</span>
-              <br />
-            </span>
+            <div v-for="(item, index) in scope.row.lotStatus" :key="index"
+              class="lot-line one-line" :title="whcText(item['hanoiWlp'])">{{ whcText(item["hanoiWlp"]) }}</div>
           </template>
         </el-table-column>
       </el-table-column>
@@ -596,6 +518,14 @@ const props = defineProps<{
   translate?: boolean;
 }>();
 const tt = useT(() => props.translate);
+
+/** WHC 현위치 한 줄 문구: 공정명 투입시간 lotId (2026-12-16). depth = child 를 몇 번 따라갈지, 없으면 "--" */
+function whcText(node: any, depth = 0): string {
+  let cur = node;
+  for (let i = 0; i < depth && cur != null; i++) cur = cur.child;
+  if (cur == null) return "--";
+  return `${cur?.operation?.name ?? ""} ${formatDateTime(cur?.moveinDate)} ${cur?.lotId ?? ""}`.trim();
+}
 
 /** FAB 현위치 한 줄 문구 (FAB 진행 중: 현재 공정 + 투입시간 / FAB OUT: OUT 공정 + 날짜) */
 function fabLocationText(item: any): string {

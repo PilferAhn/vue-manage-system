@@ -61,6 +61,7 @@ import { getCurrentWeekNumber } from "../../../utils/date-utils";
 import { sendPostRequest } from "../../../utils/httpProtocol";
 import { uploadPackageEvidence } from "../../../utils/Fab/fab-application-utils";
 import { confirmRevisionChanges, revisionGuard } from "../../../utils/Fab/fab-revision-utils";
+import { isJapaneseUser } from "../../../utils/i18n";
 
 const props = defineProps<{
   fabApplication: FabRequestForm;
@@ -78,6 +79,24 @@ const emit = defineEmits<{
 // 업데이트 버튼 권한: 권한관리 > fab.request.update
 const permiss = usePermissStore();
 
+// 웨이퍼 정보 확인 (2026-12-15 사용자 요청): Wafer 를 고르지 않았거나,
+// HS 웨이퍼인데 HS Wafer Structure 를 고르지 않았으면 제출하지 않는다.
+function checkWaferFilled(): boolean {
+  const app: any = props.fabApplication;
+  const ja = isJapaneseUser();
+  let msg = "";
+  if (app.waferId === undefined || app.waferId === null || app.waferId === "") {
+    msg = ja ? "Wafer が選択されていません。Wafer を選択してから提出してください。"
+             : "Wafer 가 선택되지 않았습니다. Wafer 를 선택한 뒤 제출해 주세요.";
+  } else if (app.waferType === "HS" && (app.hsId === undefined || app.hsId === null || app.hsId === "")) {
+    msg = ja ? "HS Wafer Structure が選択されていません。HS Wafer Structure を選択してから提出してください。"
+             : "HS Wafer Structure 가 선택되지 않았습니다. HS Wafer Structure 를 선택한 뒤 제출해 주세요.";
+  }
+  if (!msg) return true;
+  ElMessageBox.alert(msg, ja ? "Wafer 情報" : "Wafer 정보", { type: "warning", confirmButtonText: ja ? "確認" : "확인" });
+  return false;
+}
+
 // Submit 함수
 const submitForm = async (type: string) => {
   const isValid = await props.fabFormRef?.validate();
@@ -85,6 +104,9 @@ const submitForm = async (type: string) => {
       console.error("폼 유효성 검사 실패: 필수 항목을 확인해주세요.");
       return;
     }
+
+    // 새 의뢰서: 웨이퍼 정보가 비어 있으면 제출 막기 (2026-12-15 사용자 요청)
+    if (type === "submit" && !checkWaferFilled()) return;
 
     // 새 의뢰서: 이전 차수에서 불러온 공정 조건이 바뀌었거나, 불러오지 않았으면 경고
     if (type === "submit" && !(await confirmRevisionChanges(props.fabApplication))) return;
